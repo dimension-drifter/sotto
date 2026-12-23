@@ -101,6 +101,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Border x:Name="StatusStrip"
@@ -122,7 +123,7 @@
             <Canvas x:Name="TextCanvas" ClipToBounds="True">
                 <TextBlock x:Name="ScriptBlock"
                            TextWrapping="Wrap"
-                           Padding="18,10,18,4"
+                           Padding="18,14,18,2"
                            SnapsToDevicePixels="False"
                            UseLayoutRounding="False"
                            TextOptions.TextHintingMode="Animated"
@@ -149,7 +150,7 @@
 
             <Border x:Name="TallyRuleHost"
                     Height="3"
-                    Margin="14,6,14,0"
+                    Margin="14,3,14,0"
                     VerticalAlignment="Top"
                     HorizontalAlignment="Stretch"
                     Visibility="Collapsed"
@@ -220,12 +221,14 @@
                     <TextBlock x:Name="SilenceText" />
                 </StackPanel>
             </Border>
+        </Grid>
 
-            <Border x:Name="HoverHost"
-                    VerticalAlignment="Bottom"
-                    Background="Transparent"
-                    Padding="8,4,8,8"
-                    IsHitTestVisible="False">
+        <Border x:Name="HoverHost"
+                Grid.Row="2"
+                Background="#111110"
+                Padding="8,4,8,6"
+                Visibility="Collapsed"
+                IsHitTestVisible="False">
                 <Border x:Name="HoverBar"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
@@ -276,11 +279,10 @@
                         </Button>
                     </StackPanel>
                 </Border>
-            </Border>
-        </Grid>
+        </Border>
 
         <Border x:Name="CueHost"
-                Grid.Row="2"
+                Grid.Row="3"
                 Padding="8,6,8,8"
                 Background="#111110"
                 BorderBrush="#14FFFFFF"
@@ -329,7 +331,7 @@
         </Border>
         <Border x:Name="InnerHairline"
                 Grid.Row="0"
-                Grid.RowSpan="3"
+                Grid.RowSpan="4"
                 BorderThickness="1"
                 BorderBrush="#14FFFFFF"
                 IsHitTestVisible="False" />

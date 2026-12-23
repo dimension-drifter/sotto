@@ -44,6 +44,6 @@ Press scale is 0.97. Frequent actions, including tab switches and ComboBox open,
 - Tray and global hotkeys keep their existing Win32 paths.
 - Confirm dialogs stay non-layered so `SetWindowDisplayAffinity` can apply.
 - Voice scroll math is out of scope for visual work.
-- Overlay reading uses the full window height. Hover controls overlay the reading area and do not reserve a strip.
+- Overlay reading uses the full window height. Hover controls open in a row below the reading area and collapse when the pointer leaves.
 - Cue picker opens below the reading area so the script stays visible. Hover controls hide while cues are open.
-- Speaking motion is a 3 px tally rule that opens from the center while the microphone hears speech.
+- Speaking motion is a 3 px tally rule above the first script line. It opens from the center while the microphone hears speech.

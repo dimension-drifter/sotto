@@ -36,6 +36,7 @@ public partial class OverlayWindow : Window
     private string _resizeEdge = "";
     private bool _sectionsOpen;
     private double _cueExtra;
+    private double _hoverExtra;
     private bool _stayOnTop = true;
     private CaptureStatus _captureStatus;
     private string _lastTheme = "";
@@ -221,8 +222,12 @@ public partial class OverlayWindow : Window
         }
         Height = OverlayHeightDip();
         bool hoverChrome = _engine.Settings.ShowHoverControls;
-        HoverHost.Visibility = hoverChrome ? Visibility.Visible : Visibility.Collapsed;
-        HoverHost.Background = Brushes.Transparent;
+        if (!hoverChrome)
+            _hoverShown = false;
+        HoverHost.Visibility = _hoverShown && hoverChrome ? Visibility.Visible : Visibility.Collapsed;
+        HoverHost.Background = new SolidColorBrush(background);
+        _hoverExtra = _hoverShown && hoverChrome ? MeasureHoverExtra() : 0;
+        Height = OverlayHeightDip();
         CueHost.Background = new SolidColorBrush(background);
         ScriptBlock.Width = Math.Max(40, _engine.Settings.Width);
         ScriptLayout.Fill(ScriptBlock, _engine.Settings, new SolidColorBrush(text));
@@ -435,12 +440,14 @@ public partial class OverlayWindow : Window
         _hoverShown = show;
         if (show)
         {
+            HoverHost.Visibility = Visibility.Visible;
             HoverHost.IsHitTestVisible = true;
             HoverBar.Visibility = Visibility.Visible;
             FadeScrollbar(true);
             AnimateHover(true);
+            ResizeForHover();
         }
-        else if (HoverBar.Visibility == Visibility.Visible)
+        else if (HoverBar.Visibility == Visibility.Visible || HoverHost.Visibility == Visibility.Visible)
         {
             CloseSections(animate: false);
             FadeScrollbar(false);
@@ -448,6 +455,8 @@ public partial class OverlayWindow : Window
             {
                 HoverBar.Visibility = Visibility.Collapsed;
                 HoverHost.IsHitTestVisible = false;
+                HoverHost.Visibility = Visibility.Collapsed;
+                ResizeForHover();
             });
         }
     }
@@ -726,12 +735,6 @@ public partial class OverlayWindow : Window
             };
             SectionList.Children.Add(button);
         }
-        CueHost.Visibility = Visibility.Visible;
-        SectionPanel.Visibility = Visibility.Visible;
-        CueHost.UpdateLayout();
-        _cueExtra = MeasureCueExtra();
-        ResizeForCues();
-        AnimateSectionPanel(true);
         if (_hoverShown)
         {
             _hoverShown = false;
@@ -739,7 +742,15 @@ public partial class OverlayWindow : Window
             HoverBar.Opacity = 0;
             HoverBar.Visibility = Visibility.Collapsed;
             HoverHost.IsHitTestVisible = false;
+            HoverHost.Visibility = Visibility.Collapsed;
+            _hoverExtra = 0;
         }
+        CueHost.Visibility = Visibility.Visible;
+        SectionPanel.Visibility = Visibility.Visible;
+        CueHost.UpdateLayout();
+        _cueExtra = MeasureCueExtra();
+        ResizeForCues();
+        AnimateSectionPanel(true);
     }
 
     private void OnCueHeaderClick(object sender, MouseButtonEventArgs e)
@@ -749,7 +760,23 @@ public partial class OverlayWindow : Window
     }
 
     private double OverlayHeightDip() =>
-        _engine.Settings.Height + (_sectionsOpen ? _cueExtra : 0);
+        _engine.Settings.Height + (_sectionsOpen ? _cueExtra : 0) + _hoverExtra;
+
+    private double MeasureHoverExtra()
+    {
+        HoverHost.Measure(new Size(Math.Max(40, Width), double.PositiveInfinity));
+        return Math.Max(0, HoverHost.DesiredSize.Height);
+    }
+
+    private void ResizeForHover()
+    {
+        _hoverExtra = _hoverShown && _engine.Settings.ShowHoverControls ? MeasureHoverExtra() : 0;
+        Height = OverlayHeightDip();
+        if (_hwnd != IntPtr.Zero && _engine.IsVisible)
+            Place(false);
+        else
+            ShapeWindow();
+    }
 
     private double MeasureCueExtra()
     {
