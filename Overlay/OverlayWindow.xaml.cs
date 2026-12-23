@@ -42,7 +42,7 @@ public partial class OverlayWindow : Window
     private bool _wasCountingDown;
     private int _lastCountdownDigit = -1;
     private string _lastGlyphKey = "";
-    private SolidColorBrush? _progressBusyBrush;
+    private Brush? _progressBusyBrush;
     private SolidColorBrush? _progressIdleBrush;
     private SolidColorBrush? _eyelineAccentBrush;
     private SolidColorBrush? _eyelineVoiceBrush;
@@ -186,10 +186,11 @@ public partial class OverlayWindow : Window
         var palette = light ? ThemePalette.Light : ThemePalette.Dark;
         var background = palette.Overlay;
         var text = ScriptLayout.ResolveTextColor(_engine.Settings);
-        Root.Background = new SolidColorBrush(background);
+        var backdrop = new LinearGradientBrush(palette.OverlayTop, palette.Overlay, new Point(0, 0), new Point(0, 1));
+        Root.Background = backdrop;
         Background = new SolidColorBrush(background);
         FloatFrame.Visibility = _engine.Settings.Floating ? Visibility.Visible : Visibility.Collapsed;
-        FloatFrame.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(36, 24, 23, 21) : Color.FromArgb(26, 255, 255, 255));
+        FloatFrame.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(32, 20, 22, 26) : Color.FromArgb(28, 255, 255, 255));
         ApplyHoverChrome(palette, light);
 
         Width = _engine.Settings.Width;
@@ -199,31 +200,31 @@ public partial class OverlayWindow : Window
         ScriptBlock.Measure(new Size(ScriptBlock.Width, double.PositiveInfinity));
         _engine.ContentHeight = Math.Max(1, ScriptBlock.DesiredSize.Height);
 
-        ApplyFade(TopFade, _engine.Settings.EnableTopFade, _engine.Settings.TopFadeHeight, background, true);
+        ApplyFade(TopFade, _engine.Settings.EnableTopFade, _engine.Settings.TopFadeHeight, palette.OverlayTop, true);
         ApplyFade(BottomFade, _engine.Settings.EnableBottomFade, _engine.Settings.BottomFadeHeight, background, false);
         if (themeChanged)
             AnimateRestyle();
 
-        var track = new SolidColorBrush(text) { Opacity = 0.10 };
+        var track = new SolidColorBrush(text) { Opacity = 0.09 };
         ProgressTrack.Background = track;
         ProgressTrack.Visibility = _engine.Settings.ShowProgressBar ? Visibility.Visible : Visibility.Collapsed;
-        _progressBusyBrush = new SolidColorBrush(palette.Accent) { Opacity = 0.75 };
-        _progressIdleBrush = new SolidColorBrush(palette.Text) { Opacity = 0.35 };
+        _progressBusyBrush = new LinearGradientBrush(palette.AccentEnd, palette.Accent, new Point(0, 0), new Point(0, 1)) { Opacity = 0.85 };
+        _progressIdleBrush = new SolidColorBrush(palette.Text) { Opacity = 0.30 };
         _eyelineAccentBrush = new SolidColorBrush(palette.Accent);
         _eyelineVoiceBrush = new SolidColorBrush(palette.Voice);
         _lastGlyphKey = "";
-        EyelineTick.Fill = _eyelineAccentBrush;
+        EyelineTick.Background = _eyelineAccentBrush;
         VoiceCueDot.Fill = new SolidColorBrush(palette.Voice);
         VoiceCueRing.Fill = new SolidColorBrush(palette.Voice);
-        CountdownRing.BorderBrush = new SolidColorBrush(palette.Accent);
+        CountdownRing.BorderBrush = new LinearGradientBrush(palette.AccentEnd, palette.Accent, new Point(0, 0), new Point(1, 1));
         CountdownLabel.Foreground = new SolidColorBrush(palette.Text);
-        CountdownPill.Background = new SolidColorBrush(Color.FromArgb(238, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
+        CountdownPill.Background = new SolidColorBrush(Color.FromArgb(242, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
         CountdownPill.BorderBrush = new SolidColorBrush(palette.BorderControl);
         SilenceDot.Fill = new SolidColorBrush(palette.Accent);
-        SilenceHint.Background = new SolidColorBrush(palette.Elevated);
+        SilenceHint.Background = new SolidColorBrush(Color.FromArgb(242, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
         SilenceHint.BorderBrush = new SolidColorBrush(palette.BorderControl);
         SilenceText.Foreground = new SolidColorBrush(palette.Secondary);
-        SectionPanel.Background = new SolidColorBrush(palette.Elevated);
+        SectionPanel.Background = new SolidColorBrush(Color.FromArgb(244, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
         SectionPanel.BorderBrush = new SolidColorBrush(palette.BorderControl);
         ApplyOverlayTips();
 
@@ -246,16 +247,20 @@ public partial class OverlayWindow : Window
         fade.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
         fade.Height = height;
         var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-        double[] stops = [0, 0.25, 0.50, 0.75, 1];
-        byte[] alphas = top ? [(byte)255, 199, 107, 36, 0] : [(byte)0, 36, 107, 199, 255];
+        // Smooth 8-stop eased alpha curve eliminates visible gradient seams on the reading edge.
+        double[] stops = [0.0, 0.14, 0.28, 0.44, 0.60, 0.76, 0.90, 1.0];
+        byte[] topAlphas = [255, 236, 198, 146, 92, 44, 12, 0];
         for (int i = 0; i < stops.Length; i++)
-            brush.GradientStops.Add(new GradientStop(Color.FromArgb(alphas[i], color.R, color.G, color.B), stops[i]));
+        {
+            byte alpha = top ? topAlphas[i] : topAlphas[stops.Length - 1 - i];
+            brush.GradientStops.Add(new GradientStop(Color.FromArgb(alpha, color.R, color.G, color.B), stops[i]));
+        }
         fade.Fill = brush;
     }
 
     private void UpdateProgress()
     {
-        double trackHeight = Math.Max(0, ActualHeight - 20);
+        double trackHeight = Math.Max(0, ActualHeight - 24);
         if (trackHeight <= 0)
             trackHeight = Math.Max(0, Height - 24);
         double ratio = _engine.ContentHeight <= 0 ? 0 : Math.Clamp(_engine.Offset / _engine.ContentHeight, 0, 1);
@@ -266,12 +271,12 @@ public partial class OverlayWindow : Window
 
     private void UpdateEyeline()
     {
-        double top = Math.Max(8, ActualHeight * 0.34);
-        EyelineTick.Margin = new Thickness(8, top, 0, 0);
+        double top = Math.Max(10, ActualHeight * 0.34 - 6);
+        EyelineTick.Margin = new Thickness(7, top, 0, 0);
         bool voiceActive = _engine.Settings.VoiceActivation && (_engine.IsVoiceSpeaking || _engine.VoiceScrollFactor > 0.15);
-        EyelineTick.Fill = voiceActive ? _eyelineVoiceBrush : _eyelineAccentBrush;
+        EyelineTick.Background = voiceActive ? _eyelineVoiceBrush : _eyelineAccentBrush;
         bool busy = _engine.IsPlaying || _engine.IsCountingDown || voiceActive;
-        double target = busy ? 0.55 : 0.20;
+        double target = busy ? 0.68 : 0.22;
         if (busy != _eyelineBusy)
         {
             _eyelineBusy = busy;
@@ -308,15 +313,15 @@ public partial class OverlayWindow : Window
         if (speaking || factor > 0.05)
         {
             double strength = Math.Max(factor, speaking ? 0.65 : 0);
-            VoiceCueDot.Opacity = 0.24 + 0.66 * strength;
-            VoiceCueRing.Opacity = 0.22 * strength * (0.45 + 0.55 * energy);
-            double scale = 0.72 + 0.38 * (0.35 * strength + 0.65 * energy);
+            VoiceCueDot.Opacity = 0.26 + 0.68 * strength;
+            VoiceCueRing.Opacity = 0.24 * strength * (0.45 + 0.55 * energy);
+            double scale = 0.72 + 0.40 * (0.35 * strength + 0.65 * energy);
             VoiceCueRingScale.ScaleX = scale;
             VoiceCueRingScale.ScaleY = scale;
         }
         else
         {
-            VoiceCueDot.Opacity = 0.22;
+            VoiceCueDot.Opacity = 0.24;
             VoiceCueRing.Opacity = 0;
             VoiceCueRingScale.ScaleX = 0.7;
             VoiceCueRingScale.ScaleY = 0.7;
@@ -326,9 +331,13 @@ public partial class OverlayWindow : Window
     private void ApplyHoverChrome(ThemePalette palette, bool light)
     {
         Resources["HoverBtnHoverBrush"] = new SolidColorBrush(palette.SurfaceHover);
-        Resources["HoverBtnPressBrush"] = new SolidColorBrush(light ? Color.FromRgb(226, 222, 214) : Color.FromRgb(48, 46, 43));
-        HoverBar.Background = new SolidColorBrush(light ? Color.FromArgb(242, 255, 255, 255) : Color.FromArgb(238, 30, 28, 26));
-        HoverBar.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(34, 24, 23, 21) : Color.FromArgb(28, 255, 255, 255));
+        Resources["HoverBtnPressBrush"] = new SolidColorBrush(palette.SurfacePress);
+        HoverBar.Background = new LinearGradientBrush(
+            light ? Color.FromArgb(248, 255, 255, 255) : Color.FromArgb(244, 28, 32, 40),
+            light ? Color.FromArgb(244, 246, 246, 243) : Color.FromArgb(244, 20, 23, 29),
+            new Point(0, 0), new Point(0, 1));
+        HoverBar.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(30, 20, 22, 26) : Color.FromArgb(32, 255, 255, 255));
+        HoverDivider.Fill = new SolidColorBrush(palette.Hairline);
         var ink = new SolidColorBrush(palette.Text);
         PlayGlyph.Fill = ink;
         foreach (var child in ((StackPanel)HoverBar.Child).Children)
@@ -381,12 +390,12 @@ public partial class OverlayWindow : Window
         }
 
         PlayButton.IsEnabled = true;
-        PlayGlyph.Fill = new SolidColorBrush(palette.Text);
+        PlayGlyph.Fill = new SolidColorBrush(busy ? palette.Accent : palette.Text);
         PlayGlyph.Data = busy ? PauseGlyphGeometry : PlayGlyphGeometry;
         if (busy != _wasBusy && !_engine.LastActionFromKeyboard && SystemParameters.ClientAreaAnimation)
         {
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            var pulse = new DoubleAnimation(0.86, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
+            var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.45 };
+            var pulse = new DoubleAnimation(0.82, 1, TimeSpan.FromMilliseconds(170)) { EasingFunction = spring };
             PlayGlyphScale.BeginAnimation(ScaleTransform.ScaleXProperty, pulse);
             PlayGlyphScale.BeginAnimation(ScaleTransform.ScaleYProperty, pulse);
         }
@@ -403,12 +412,12 @@ public partial class OverlayWindow : Window
         if (show)
         {
             HoverBar.Visibility = Visibility.Visible;
-            AnimateHover(1, 1);
+            AnimateHover(true);
         }
         else if (HoverBar.Visibility == Visibility.Visible)
         {
             CloseSections(animate: false);
-            AnimateHover(0, 0.97, () => HoverBar.Visibility = Visibility.Collapsed);
+            AnimateHover(false, () => HoverBar.Visibility = Visibility.Collapsed);
         }
     }
 
@@ -426,14 +435,15 @@ public partial class OverlayWindow : Window
                 if (SystemParameters.ClientAreaAnimation)
                 {
                     var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-                    ScriptBlock.BeginAnimation(OpacityProperty, new DoubleAnimation(0.18, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+                    var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 };
+                    ScriptBlock.BeginAnimation(OpacityProperty, new DoubleAnimation(0.16, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
                     CountdownPill.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
-                    CountdownScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.90, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
-                    CountdownScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.90, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+                    CountdownScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.88, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = spring });
+                    CountdownScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.88, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = spring });
                 }
                 else
                 {
-                    ScriptBlock.Opacity = 0.18;
+                    ScriptBlock.Opacity = 0.16;
                     CountdownPill.Opacity = 1;
                 }
             }
@@ -442,8 +452,8 @@ public partial class OverlayWindow : Window
                 _lastCountdownDigit = digit;
                 if (SystemParameters.ClientAreaAnimation)
                 {
-                    var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-                    var tick = new DoubleAnimation(1.07, 1, TimeSpan.FromMilliseconds(130)) { EasingFunction = ease };
+                    var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 };
+                    var tick = new DoubleAnimation(1.09, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = spring };
                     CountdownScale.BeginAnimation(ScaleTransform.ScaleXProperty, tick);
                     CountdownScale.BeginAnimation(ScaleTransform.ScaleYProperty, tick);
                 }
@@ -478,7 +488,7 @@ public partial class OverlayWindow : Window
         if (_engine.ShowSilenceHint && _engine.Settings.VoiceActivation)
         {
             SilenceHint.Visibility = Visibility.Visible;
-            SilenceHint.Margin = new Thickness(12, 0, 12, _hoverShown ? 48 : 12);
+            SilenceHint.Margin = new Thickness(12, 0, 12, _hoverShown ? 50 : 12);
             SilenceText.Text = string.IsNullOrWhiteSpace(_engine.ActiveInputName)
                 ? "No microphone is available."
                 : "No sound from " + _engine.ActiveInputName + ".";
@@ -501,20 +511,20 @@ public partial class OverlayWindow : Window
     {
         if (!SystemParameters.ClientAreaAnimation)
             return;
-        double target = _engine.IsCountingDown ? 0.18 : 1;
-        var fade = new DoubleAnimation(target * 0.78, target, TimeSpan.FromMilliseconds(160))
+        double target = _engine.IsCountingDown ? 0.16 : 1;
+        var fade = new DoubleAnimation(target * 0.80, target, TimeSpan.FromMilliseconds(160))
         {
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         };
         ScriptBlock.BeginAnimation(OpacityProperty, fade);
     }
 
-    private void AnimateHover(double opacity, double scale, Action? done = null)
+    private void AnimateHover(bool show, Action? done = null)
     {
         if (!SystemParameters.ClientAreaAnimation)
         {
             HoverBar.BeginAnimation(OpacityProperty, null);
-            HoverBar.Opacity = opacity;
+            HoverBar.Opacity = show ? 1 : 0;
             HoverScale.ScaleX = 1;
             HoverScale.ScaleY = 1;
             HoverShift.Y = 0;
@@ -522,17 +532,31 @@ public partial class OverlayWindow : Window
             return;
         }
 
-        int ms = opacity > 0 ? 180 : 140;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var fade = new DoubleAnimation(opacity, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
-        var grow = new DoubleAnimation(scale, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
-        var rise = new DoubleAnimation(opacity > 0 ? 0 : 4, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
-        if (done != null)
-            fade.Completed += (_, _) => done();
-        HoverBar.BeginAnimation(OpacityProperty, fade);
-        HoverScale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-        HoverScale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
-        HoverShift.BeginAnimation(TranslateTransform.YProperty, rise);
+        if (show)
+        {
+            var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.34 };
+            var fade = new DoubleAnimation(1, TimeSpan.FromMilliseconds(150)) { EasingFunction = fadeEase };
+            var grow = new DoubleAnimation(1, TimeSpan.FromMilliseconds(200)) { EasingFunction = spring };
+            var rise = new DoubleAnimation(0, TimeSpan.FromMilliseconds(200)) { EasingFunction = spring };
+            HoverBar.BeginAnimation(OpacityProperty, fade);
+            HoverScale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            HoverScale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            HoverShift.BeginAnimation(TranslateTransform.YProperty, rise);
+        }
+        else
+        {
+            var exitEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(120)) { EasingFunction = exitEase };
+            var shrink = new DoubleAnimation(0.95, TimeSpan.FromMilliseconds(120)) { EasingFunction = exitEase };
+            var drop = new DoubleAnimation(5, TimeSpan.FromMilliseconds(120)) { EasingFunction = exitEase };
+            if (done != null)
+                fade.Completed += (_, _) => done();
+            HoverBar.BeginAnimation(OpacityProperty, fade);
+            HoverScale.BeginAnimation(ScaleTransform.ScaleXProperty, shrink);
+            HoverScale.BeginAnimation(ScaleTransform.ScaleYProperty, shrink);
+            HoverShift.BeginAnimation(TranslateTransform.YProperty, drop);
+        }
     }
 
     private void AnimateSectionPanel(bool open)
@@ -548,23 +572,30 @@ public partial class OverlayWindow : Window
             return;
         }
 
-        int ms = open ? 150 : 110;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var fade = new DoubleAnimation(open ? 1 : 0, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
-        var grow = new DoubleAnimation(open ? 1 : 0.97, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
-        var rise = new DoubleAnimation(open ? 0 : 4, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
         if (open)
+        {
             SectionPanel.Visibility = Visibility.Visible;
+            var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.30 };
+            SectionPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(140)) { EasingFunction = fadeEase });
+            SectionScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
+            SectionScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
+            SectionShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
+        }
         else
+        {
+            var exitEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var fade = new DoubleAnimation(0, TimeSpan.FromMilliseconds(105)) { EasingFunction = exitEase };
             fade.Completed += (_, _) =>
             {
                 if (!_sectionsOpen)
                     SectionPanel.Visibility = Visibility.Collapsed;
             };
-        SectionPanel.BeginAnimation(OpacityProperty, fade);
-        SectionScale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
-        SectionScale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
-        SectionShift.BeginAnimation(TranslateTransform.YProperty, rise);
+            SectionPanel.BeginAnimation(OpacityProperty, fade);
+            SectionScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, TimeSpan.FromMilliseconds(105)) { EasingFunction = exitEase });
+            SectionScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, TimeSpan.FromMilliseconds(105)) { EasingFunction = exitEase });
+            SectionShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(5, TimeSpan.FromMilliseconds(105)) { EasingFunction = exitEase });
+        }
     }
 
     private void CloseSections(bool animate)
@@ -918,7 +949,7 @@ public partial class OverlayWindow : Window
         GetWindowRect(out var rect);
         uint dpi = Win32.GetDpiForWindow(_hwnd);
         if (dpi == 0) dpi = 96;
-        int radius = Math.Max(8, (int)Math.Round(16 * dpi / 96.0));
+        int radius = Math.Max(10, (int)Math.Round(18 * dpi / 96.0));
         Win32.ShapeOverlay(_hwnd, rect.Width, rect.Height, radius, _engine.Settings.Floating);
     }
 

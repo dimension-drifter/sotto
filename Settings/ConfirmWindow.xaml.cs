@@ -85,10 +85,11 @@ public partial class ConfirmWindow : Window
     {
         if (!SystemParameters.ClientAreaAnimation)
             return;
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        Frame.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
-        DialogScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
-        DialogScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+        var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.28 };
+        Frame.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = fadeEase });
+        DialogScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
+        DialogScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
     }
 
     private void Apply(bool light)

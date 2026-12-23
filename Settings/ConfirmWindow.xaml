@@ -9,8 +9,8 @@
         MaxWidth="380"
         WindowStartupLocation="CenterOwner"
         FontFamily="Segoe UI Variable Text, Segoe UI"
-        Background="#141312"
-        Foreground="#F3F1EC"
+        Background="#0E1014"
+        Foreground="#F2F4F7"
         UseLayoutRounding="True">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0"
@@ -19,9 +19,9 @@
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
     <Window.Resources>
-        <SolidColorBrush x:Key="DialogHoverBrush" Color="#24221F" />
-        <SolidColorBrush x:Key="DialogBorderBrush" Color="#1FFFFFFF" />
-        <SolidColorBrush x:Key="DialogFocusBrush" Color="#E5A03B" />
+        <SolidColorBrush x:Key="DialogHoverBrush" Color="#1D2128" />
+        <SolidColorBrush x:Key="DialogBorderBrush" Color="#1EFFFFFF" />
+        <SolidColorBrush x:Key="DialogFocusBrush" Color="#E86A4A" />
 
         <Style x:Key="DialogFocusRing" TargetType="Control">
             <Setter Property="Template">

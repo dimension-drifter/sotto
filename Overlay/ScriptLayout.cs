@@ -10,7 +10,7 @@ namespace Sotto.Overlay;
 internal static class ScriptLayout
 {
     public static readonly Regex CuePattern = new(@"\[[^\]]+\]", RegexOptions.Compiled);
-    private static readonly Regex HeadingLine = new(@"^#{1,3}\s+.+$", RegexOptions.Compiled);
+    private static readonly Regex HeadingLine = new(@"^(#{1,3})\s+(.+)$", RegexOptions.Compiled);
 
     public static FontFamily ResolveFont(string design) => design switch
     {
@@ -32,12 +32,12 @@ internal static class ScriptLayout
         return settings.TextColor switch
         {
             "white" => Colors.White,
-            "black" => Color.FromRgb(17, 17, 16),
+            "black" => Color.FromRgb(20, 22, 26),
             "green" => Color.FromRgb(107, 217, 138),
             "cyan" => Color.FromRgb(103, 208, 229),
             "yellow" => Color.FromRgb(242, 206, 91),
             "magenta" => Color.FromRgb(232, 130, 200),
-            _ => settings.Theme == "light" ? Color.FromRgb(24, 23, 21) : Color.FromRgb(243, 241, 236)
+            _ => settings.Theme == "light" ? Color.FromRgb(20, 22, 26) : Color.FromRgb(242, 244, 247)
         };
     }
 
@@ -71,7 +71,7 @@ internal static class ScriptLayout
         block.FontWeight = FontWeights.Regular;
         block.TextAlignment = ResolveAlign(settings.TextAlignment);
         block.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
-        block.LineHeight = Math.Max(settings.FontSize * 1.18, settings.FontSize + settings.LineSpacing);
+        block.LineHeight = Math.Max(settings.FontSize * 1.20, settings.FontSize + settings.LineSpacing);
         block.Foreground = textBrush;
 
         block.Inlines.Add(new LineBreak());
@@ -91,9 +91,11 @@ internal static class ScriptLayout
     private static void AppendStyled(TextBlock block, string text, Brush textBrush, bool placeholder)
     {
         var fade = textBrush.Clone();
-        fade.Opacity = placeholder ? 0.55 : 1;
+        fade.Opacity = placeholder ? 0.52 : 1;
         var cueBrush = textBrush.Clone();
         cueBrush.Opacity = 0.42;
+        var dividerBrush = textBrush.Clone();
+        dividerBrush.Opacity = 0.28;
 
         string[] lines = text.Replace("\r\n", "\n").Split('\n');
         for (int i = 0; i < lines.Length; i++)
@@ -105,8 +107,22 @@ internal static class ScriptLayout
             if (line.Length == 0)
                 continue;
 
-            bool isHeading = !placeholder && HeadingLine.IsMatch(line.Trim());
-            AppendLineRuns(block, line, fade, cueBrush, isHeading);
+            string trimmed = line.Trim();
+            if (!placeholder && trimmed == "---")
+            {
+                block.Inlines.Add(new Run("———") { Foreground = dividerBrush });
+                continue;
+            }
+
+            var heading = !placeholder ? HeadingLine.Match(trimmed) : Match.Empty;
+            if (heading.Success)
+            {
+                block.Inlines.Add(new Run("· ") { Foreground = dividerBrush, FontWeight = FontWeights.SemiBold });
+                AppendLineRuns(block, heading.Groups[2].Value.Trim(), fade, cueBrush, true);
+                continue;
+            }
+
+            AppendLineRuns(block, line, fade, cueBrush, false);
         }
     }
 
