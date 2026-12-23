@@ -65,6 +65,7 @@
                                     <Hyperlink NavigateUri="https://github.com/dimension-drifter"
                                                RequestNavigate="OnMakerNavigate"
                                                Foreground="{DynamicResource Text.Muted}"
+                                               Focusable="False"
                                                TextDecorations="">Made by Deepam Tater</Hyperlink>
                                 </TextBlock>
                             </StackPanel>
@@ -117,7 +118,7 @@
                                         Content="Done"
                                         IsDefault="True"
                                         Style="{StaticResource TactileButton}"
-                                        Height="30"
+                                        Height="32"
                                         Padding="16,0"
                                         Margin="8,0,0,0"
                                         VerticalAlignment="Center"
@@ -127,7 +128,7 @@
                                     <Button x:Name="PlayButton" Style="{StaticResource TactileButton}" Click="OnPlay" Margin="0,2,6,2" ToolTip="Play or pause (Space)">
                                         <StackPanel Orientation="Horizontal">
                                             <Ellipse x:Name="PlayLiveDot" Width="6" Height="6" Fill="{DynamicResource Accent.Tally}" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="Collapsed" />
-                                            <Path x:Name="PlayFooterGlyph" Width="10" Height="10" Margin="0,0,5,0" VerticalAlignment="Center" Fill="{DynamicResource Text.Primary}" Data="M2.2,1.2 L2.2,8.8 L8.6,5 Z" />
+                                            <Path x:Name="PlayFooterGlyph" Width="10" Height="10" Margin="1,0,4,0" VerticalAlignment="Center" Fill="{DynamicResource Text.Primary}" Data="M2.2,1.2 L2.2,8.8 L8.6,5 Z" />
                                             <TextBlock x:Name="PlayLabel" Text="Play" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
                                             <controls:KeycapBadge Style="{StaticResource KeycapBadge}" Margin="8,0,0,0">
                                                 <TextBlock Text="Space" FontSize="10" Typography.NumeralAlignment="Tabular" Foreground="{DynamicResource Text.Muted}" />
@@ -156,7 +157,7 @@
                                             BorderBrush="{DynamicResource Border.Hairline}"
                                             BorderThickness="1"
                                             CornerRadius="6"
-                                            Height="30"
+                                            Height="32"
                                             Padding="1,0"
                                             Margin="0,2,0,2">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -201,6 +202,8 @@
                                         <Button x:Name="NewScriptButton"
                                                 DockPanel.Dock="Right"
                                                 Style="{StaticResource GhostIconButton}"
+                                                Width="32"
+                                                Height="32"
                                                 Click="OnNewScript"
                                                 ToolTip="New script"
                                                 Margin="6,0,0,0">
@@ -209,6 +212,8 @@
                                         <Button x:Name="CompactNewScriptButton"
                                                 DockPanel.Dock="Right"
                                                 Style="{StaticResource GhostIconButton}"
+                                                Width="32"
+                                                Height="32"
                                                 Click="OnNewScript"
                                                 Visibility="Collapsed"
                                                 ToolTip="New script"

@@ -52,7 +52,7 @@ public partial class SettingsWindow : Window
         _setShortcuts = setShortcuts;
         _hotkeyStatus = hotkeyStatus;
         InitializeComponent();
-        VersionLabel.Text = "Sotto " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.2.0");
+        VersionLabel.Text = "Sotto " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.3.0");
         FontSegment.SetItems(
         [
             new SegmentedItem { Label = "Sans", Value = "default" },
@@ -533,7 +533,7 @@ public partial class SettingsWindow : Window
     private void OnTabClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string tab })
-            SelectTab(tab, animate: true);
+            SelectTab(tab, animate: false);
     }
 
     private void OnScriptPaste(object sender, DataObjectPastingEventArgs e)
@@ -625,7 +625,7 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        var anim = new DoubleAnimation(0, TimeSpan.FromMilliseconds(220)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        var anim = new DoubleAnimation(0, TimeSpan.FromMilliseconds(160)) { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
         anim.Completed += (_, _) => PasteBadge.Visibility = Visibility.Collapsed;
         PasteBadge.BeginAnimation(OpacityProperty, anim);
     }
@@ -939,9 +939,9 @@ public partial class SettingsWindow : Window
         var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
         var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 };
         Shell.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)) { EasingFunction = fadeEase });
-        ShellScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(210)) { EasingFunction = spring });
-        ShellScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(210)) { EasingFunction = spring });
-        ShellShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(210)) { EasingFunction = spring });
+        ShellScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
+        ShellScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
+        ShellShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
     }
 
     private void OnFadeToggle(object sender, RoutedEventArgs e)

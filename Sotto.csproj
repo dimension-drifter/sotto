@@ -11,7 +11,7 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>Sotto</AssemblyName>
     <RootNamespace>Sotto</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Product>Sotto</Product>
     <Description>A quiet teleprompter for Windows.</Description>
     <NeutralLanguage>en</NeutralLanguage>

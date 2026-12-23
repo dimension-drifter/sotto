@@ -90,8 +90,8 @@ public partial class ConfirmWindow : Window
         var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
         var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.28 };
         Frame.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = fadeEase });
-        DialogScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
-        DialogScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
+        DialogScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
+        DialogScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
     }
 
     private void Apply(bool light)
@@ -100,10 +100,10 @@ public partial class ConfirmWindow : Window
         Resources["DialogHoverBrush"] = new SolidColorBrush(palette.SurfaceHover);
         Resources["DialogBorderBrush"] = new SolidColorBrush(palette.BorderControl);
         Resources["DialogFocusBrush"] = new SolidColorBrush(palette.Accent);
-        Background = new SolidColorBrush(palette.Window);
+        Background = new SolidColorBrush(palette.Card);
         Foreground = new SolidColorBrush(palette.Text);
-        Frame.Background = new SolidColorBrush(palette.Window);
-        Frame.BorderBrush = new SolidColorBrush(palette.BorderControl);
+        Frame.Background = new SolidColorBrush(palette.Card);
+        Frame.BorderBrush = new SolidColorBrush(palette.Hairline);
         TitleLabel.Foreground = new SolidColorBrush(palette.Text);
         BodyLabel.Foreground = new SolidColorBrush(palette.Secondary);
         NameBox.Background = new SolidColorBrush(palette.Input);

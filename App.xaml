@@ -8,6 +8,31 @@
                 <ResourceDictionary Source="Theme/SottoTokens.xaml" />
                 <ResourceDictionary Source="Theme/SottoControls.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <Style TargetType="ToolTip">
+                <Setter Property="Background" Value="{DynamicResource Surface.Card}" />
+                <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Border.Hairline}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Padding" Value="8,5" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="HasDropShadow" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToolTip">
+                            <Border Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6"
+                                    Padding="{TemplateBinding Padding}">
+                                <Grid>
+                                    <Border Height="1" VerticalAlignment="Top" Margin="6,-5,6,0" Background="{DynamicResource Border.SpecularTop}" IsHitTestVisible="False" />
+                                    <ContentPresenter />
+                                </Grid>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

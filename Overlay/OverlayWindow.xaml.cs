@@ -606,9 +606,9 @@ public partial class OverlayWindow : Window
             var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
             var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.30 };
             SectionPanel.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(140)) { EasingFunction = fadeEase });
-            SectionScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
-            SectionScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
-            SectionShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(190)) { EasingFunction = spring });
+            SectionScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
+            SectionScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
+            SectionShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(0, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
         }
         else
         {
@@ -927,7 +927,7 @@ public partial class OverlayWindow : Window
         {
             Show();
             Win32.SetWindowPos(_hwnd, InsertAfter(), x, hiddenY, w, h, Win32.SwpNoactivate | Win32.SwpShowwindow);
-            StartAnim(x, hiddenY, w, h, x, shownY, w, h, false, 220, false);
+            StartAnim(x, hiddenY, w, h, x, shownY, w, h, false, 180, false);
         }
         else
         {
@@ -988,7 +988,7 @@ public partial class OverlayWindow : Window
         _animTimer.Start();
     }
 
-    private int _animDuration = 220;
+    private int _animDuration = 180;
     private bool _animEaseInOut;
 
     private void OnAnimTick(object? sender, EventArgs e)
