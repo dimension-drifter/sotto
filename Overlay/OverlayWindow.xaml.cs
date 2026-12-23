@@ -214,6 +214,10 @@ public partial class OverlayWindow : Window
 
         Width = _engine.Settings.Width;
         Height = _engine.Settings.Height;
+        bool hoverChrome = _engine.Settings.ShowHoverControls;
+        HoverRow.Height = hoverChrome ? new GridLength(42) : new GridLength(0);
+        HoverHost.Visibility = hoverChrome ? Visibility.Visible : Visibility.Collapsed;
+        HoverHost.Background = new SolidColorBrush(background);
         ScriptBlock.Width = Math.Max(40, _engine.Settings.Width);
         ScriptLayout.Fill(ScriptBlock, _engine.Settings, new SolidColorBrush(text));
         ScriptBlock.Measure(new Size(ScriptBlock.Width, double.PositiveInfinity));
@@ -227,11 +231,10 @@ public partial class OverlayWindow : Window
         if (themeChanged)
             AnimateRestyle();
 
-        var track = new SolidColorBrush(text) { Opacity = 0.09 };
-        ProgressTrack.Background = track;
+        ProgressTrack.Background = new SolidColorBrush(palette.Hairline);
         ProgressTrack.Visibility = _engine.Settings.ShowProgressBar ? Visibility.Visible : Visibility.Collapsed;
-        _progressBusyBrush = new LinearGradientBrush(palette.AccentEnd, palette.Accent, new Point(0, 0), new Point(0, 1)) { Opacity = 0.85 };
-        _progressIdleBrush = new SolidColorBrush(palette.Text) { Opacity = 0.30 };
+        _progressBusyBrush = new SolidColorBrush(Color.FromRgb(224, 79, 51));
+        _progressIdleBrush = new SolidColorBrush(palette.Hairline);
         _eyelineAccentBrush = new SolidColorBrush(palette.Text);
         _eyelineVoiceBrush = new SolidColorBrush(palette.Voice);
         _lastGlyphKey = "";
@@ -285,7 +288,8 @@ public partial class OverlayWindow : Window
 
     private void UpdateProgress()
     {
-        double trackHeight = Math.Max(0, ActualHeight - 24);
+        double hostHeight = ReadHost.ActualHeight > 0 ? ReadHost.ActualHeight : ActualHeight;
+        double trackHeight = Math.Max(0, hostHeight - 24);
         if (trackHeight <= 0)
             trackHeight = Math.Max(0, Height - 24);
         double ratio = _engine.ContentHeight <= 0 ? 0 : Math.Clamp(_engine.Offset / _engine.ContentHeight, 0, 1);
@@ -296,7 +300,8 @@ public partial class OverlayWindow : Window
 
     private void UpdateEyeline()
     {
-        double top = Math.Max(10, ActualHeight * 0.34 - 6);
+        double hostHeight = ReadHost.ActualHeight > 0 ? ReadHost.ActualHeight : ActualHeight;
+        double top = Math.Max(10, hostHeight * 0.34 - 6);
         EyelineTick.Margin = new Thickness(7, top, 0, 0);
         bool voiceActive = _engine.Settings.VoiceActivation && (_engine.IsVoiceSpeaking || _engine.VoiceScrollFactor > 0.15);
         EyelineTick.Background = voiceActive ? _eyelineVoiceBrush : _eyelineAccentBrush;

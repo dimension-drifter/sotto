@@ -576,7 +576,7 @@
                                             <DockPanel>
                                                 <TextBlock x:Name="LevelLabel" DockPanel.Dock="Right" Width="46" TextAlignment="Right" Typography.NumeralAlignment="Tabular" FontSize="11.5" VerticalAlignment="Center" Foreground="{DynamicResource Text.Primary}" Text="0%" />
                                                 <Grid x:Name="MeterHost" Height="14" Margin="0,0,8,0" SizeChanged="OnMeterHostSizeChanged">
-                                                    <ProgressBar x:Name="LevelBar" Height="6" Minimum="0" Maximum="100" VerticalAlignment="Center" />
+                                                    <ProgressBar x:Name="LevelBar" Height="6" Minimum="0" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Accent.Tally}" />
                                                     <Border x:Name="ThresholdMarker" Width="2" Height="12" CornerRadius="1" Background="{DynamicResource Accent.Tally}" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" />
                                                 </Grid>
                                             </DockPanel>
