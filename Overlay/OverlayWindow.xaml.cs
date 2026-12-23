@@ -235,7 +235,7 @@ public partial class OverlayWindow : Window
         _engine.ContentHeight = Math.Max(1, ScriptBlock.DesiredSize.Height);
 
         double topFadeCap = Math.Max(12, _engine.Settings.Height * 0.12);
-        double bottomFadeCap = Math.Max(8, _engine.Settings.Height * 0.06);
+        double bottomFadeCap = Math.Max(4, _engine.Settings.Height * 0.03);
         ApplyFade(TopFade, _engine.Settings.EnableTopFade, Math.Min(_engine.Settings.TopFadeHeight, topFadeCap), palette.OverlayTop, true);
         ApplyFade(BottomFade, _engine.Settings.EnableBottomFade, Math.Min(_engine.Settings.BottomFadeHeight, bottomFadeCap), background, false);
         CueCountLabel.Foreground = new SolidColorBrush(palette.Secondary);
@@ -350,7 +350,7 @@ public partial class OverlayWindow : Window
         double factor = _engine.VoiceScrollFactor;
         bool speaking = _engine.IsVoiceSpeaking;
         double open = 0;
-        if (speaking || factor > 0.04)
+        if (speaking || factor > 0.08)
             open = Math.Clamp(Math.Max(factor, speaking ? 0.32 : 0), 0, 1);
         double hostWidth = ReadHost.ActualWidth > 0 ? ReadHost.ActualWidth : Width;
         double maxWidth = Math.Max(0, hostWidth - 28);
@@ -1098,8 +1098,8 @@ public partial class OverlayWindow : Window
         var mask = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
         mask.GradientStops.Add(new GradientStop(Color.FromArgb(200, 255, 255, 255), 0));
         mask.GradientStops.Add(new GradientStop(Color.FromArgb(255, 255, 255, 255), 0.12));
-        mask.GradientStops.Add(new GradientStop(Color.FromArgb(255, 255, 255, 255), 0.78));
-        mask.GradientStops.Add(new GradientStop(Color.FromArgb(190, 255, 255, 255), 1));
+        mask.GradientStops.Add(new GradientStop(Color.FromArgb(255, 255, 255, 255), 0.90));
+        mask.GradientStops.Add(new GradientStop(Color.FromArgb(230, 255, 255, 255), 1));
         ScriptBlock.OpacityMask = mask;
     }
 
