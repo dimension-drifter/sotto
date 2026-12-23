@@ -1,0 +1,124 @@
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using NotchPrompter.Model;
+
+namespace NotchPrompter.Overlay;
+
+internal static class ScriptLayout
+{
+    public static readonly Regex CuePattern = new(@"\[[^\]]+\]", RegexOptions.Compiled);
+
+    public static FontFamily ResolveFont(string design) => design switch
+    {
+        "serif" => new FontFamily("Georgia"),
+        "rounded" => new FontFamily(new Uri("pack://application:,,,/"), "./Fonts/#Nunito"),
+        "monospaced" => new FontFamily("Cascadia Mono, Consolas"),
+        _ => new FontFamily("Segoe UI Variable Text, Segoe UI")
+    };
+
+    public static TextAlignment ResolveAlign(string align) => align switch
+    {
+        "leading" => TextAlignment.Left,
+        "trailing" => TextAlignment.Right,
+        _ => TextAlignment.Center
+    };
+
+    public static Color ResolveTextColor(AppSettings settings)
+    {
+        return settings.TextColor switch
+        {
+            "white" => Colors.White,
+            "black" => Color.FromRgb(17, 17, 16),
+            "green" => Color.FromRgb(107, 217, 138),
+            "cyan" => Color.FromRgb(103, 208, 229),
+            "yellow" => Color.FromRgb(242, 206, 91),
+            "magenta" => Color.FromRgb(232, 130, 200),
+            _ => settings.Theme == "light" ? Color.FromRgb(24, 23, 21) : Color.FromRgb(243, 241, 236)
+        };
+    }
+
+    public static double OffsetForIndex(AppSettings settings, int startIndex)
+    {
+        if (startIndex <= 0)
+            return 0;
+
+        string script = settings.Script.Replace("\r\n", "\n");
+        if (startIndex > script.Length)
+            startIndex = script.Length;
+
+        string prefix = script[..startIndex].TrimEnd('\n');
+        if (prefix.Length == 0)
+            return 0;
+
+        var block = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        var clone = settings.Clone();
+        clone.Script = prefix;
+        Fill(block, clone, Brushes.White);
+        block.Width = Math.Max(40, settings.Width);
+        block.Measure(new Size(block.Width, double.PositiveInfinity));
+        return Math.Max(0, block.DesiredSize.Height - settings.FontSize);
+    }
+
+    public static void Fill(TextBlock block, AppSettings settings, Brush textBrush)
+    {
+        block.Inlines.Clear();
+        block.FontFamily = ResolveFont(settings.FontDesign);
+        block.FontSize = settings.FontSize;
+        block.FontWeight = FontWeights.Regular;
+        block.TextAlignment = ResolveAlign(settings.TextAlignment);
+        block.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
+        block.LineHeight = Math.Max(1, settings.FontSize + settings.LineSpacing);
+        block.Foreground = textBrush;
+
+        block.Inlines.Add(new LineBreak());
+
+        var body = settings.Script;
+        var placeholder = string.IsNullOrWhiteSpace(body);
+        if (placeholder)
+            body = "Add a script in Settings...";
+
+        AppendStyled(block, body, textBrush, placeholder);
+
+        block.Inlines.Add(new LineBreak());
+        block.Inlines.Add(new LineBreak());
+        AppendStyled(block, "[end]", textBrush, false);
+    }
+
+    private static void AppendStyled(TextBlock block, string text, Brush textBrush, bool placeholder)
+    {
+        var fade = textBrush.Clone();
+        fade.Opacity = placeholder ? 0.55 : 1;
+        var cueBrush = textBrush.Clone();
+        cueBrush.Opacity = 0.4;
+
+        int index = 0;
+        foreach (Match match in CuePattern.Matches(text))
+        {
+            if (match.Index > index)
+            {
+                block.Inlines.Add(new Run(text[index..match.Index])
+                {
+                    Foreground = fade
+                });
+            }
+
+            block.Inlines.Add(new Run(match.Value)
+            {
+                FontStyle = FontStyles.Italic,
+                Foreground = cueBrush
+            });
+            index = match.Index + match.Length;
+        }
+
+        if (index < text.Length)
+        {
+            block.Inlines.Add(new Run(text[index..])
+            {
+                Foreground = fade
+            });
+        }
+    }
+}

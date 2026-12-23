@@ -1,0 +1,254 @@
+<Window x:Class="NotchPrompter.Overlay.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sotto Overlay"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        Background="#0B0B0A"
+        Width="184"
+        Height="150"
+        Focusable="False"
+        SnapsToDevicePixels="False"
+        UseLayoutRounding="False"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="ClearType">
+    <Window.Resources>
+        <SolidColorBrush x:Key="HoverBtnHoverBrush" Color="#24221F" />
+        <SolidColorBrush x:Key="HoverBtnPressBrush" Color="#302E2B" />
+
+        <Style x:Key="HoverIconButton" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Arrow" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1" />
+                            </Border.RenderTransform>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBtnHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBtnPressBrush}" />
+                                <Setter TargetName="Chrome" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.94" ScaleY="0.94" />
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Chrome" Property="Opacity" Value="0.85" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SectionRowButton" TargetType="Button">
+            <Setter Property="Height" Value="28" />
+            <Setter Property="Margin" Value="0,0,0,2" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Cursor" Value="Arrow" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Chrome"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBtnHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource HoverBtnPressBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid x:Name="Root" ClipToBounds="True" Background="#0B0B0A">
+        <Border x:Name="FloatFrame" BorderThickness="1" BorderBrush="#24FFFFFF" IsHitTestVisible="False" Visibility="Collapsed" />
+        <Canvas x:Name="TextCanvas" ClipToBounds="True">
+            <TextBlock x:Name="ScriptBlock"
+                       TextWrapping="Wrap"
+                       Padding="16,32,16,0"
+                       SnapsToDevicePixels="False"
+                       UseLayoutRounding="False">
+                <TextBlock.RenderTransform>
+                    <TranslateTransform x:Name="ScrollShift" />
+                </TextBlock.RenderTransform>
+            </TextBlock>
+        </Canvas>
+
+        <Rectangle x:Name="EyelineTick"
+                   Width="4"
+                   Height="2"
+                   Fill="#E5A03B"
+                   Opacity="0.2"
+                   HorizontalAlignment="Left"
+                   VerticalAlignment="Top"
+                   Margin="8,0,0,0"
+                   IsHitTestVisible="False" />
+
+        <Rectangle x:Name="TopFade" VerticalAlignment="Top" Height="40" IsHitTestVisible="False" />
+        <Rectangle x:Name="BottomFade" VerticalAlignment="Bottom" Height="40" IsHitTestVisible="False" />
+
+        <Border x:Name="ProgressTrack"
+                Width="2"
+                CornerRadius="1"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Stretch"
+                Margin="0,10,8,10"
+                IsHitTestVisible="False">
+            <Border x:Name="ProgressFill"
+                    Width="2"
+                    CornerRadius="1"
+                    VerticalAlignment="Top"
+                    Height="0" />
+        </Border>
+
+        <Border x:Name="CountdownPill"
+                Width="56"
+                Height="56"
+                CornerRadius="28"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="#EB1E1C1A"
+                BorderBrush="#1FFFFFFF"
+                BorderThickness="1"
+                Visibility="Collapsed"
+                IsHitTestVisible="False"
+                RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="CountdownScale" ScaleX="1" ScaleY="1" />
+            </Border.RenderTransform>
+            <Border x:Name="CountdownRing" BorderBrush="#E5A03B" BorderThickness="1.5" CornerRadius="26" Margin="3">
+                <TextBlock x:Name="CountdownLabel"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           FontSize="28"
+                           FontWeight="SemiBold"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                           Typography.NumeralAlignment="Tabular"
+                           Foreground="#F3F1EC" />
+            </Border>
+        </Border>
+
+        <Border x:Name="SilenceHint"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="12,0,12,12"
+                Padding="10,6"
+                CornerRadius="8"
+                Background="#EB1E1C1A"
+                BorderBrush="#1FFFFFFF"
+                BorderThickness="1"
+                Visibility="Collapsed"
+                IsHitTestVisible="False">
+            <StackPanel Orientation="Horizontal">
+                <Ellipse x:Name="SilenceDot" Width="6" Height="6" Fill="#E5A03B" Margin="0,0,6,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="SilenceText"
+                           FontSize="11.5"
+                           Foreground="#B2ADA5"
+                           TextWrapping="Wrap"
+                           TextAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <Border x:Name="SectionPanel"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="10,0,10,48"
+                Padding="4"
+                CornerRadius="10"
+                Background="#EB1E1C1A"
+                BorderBrush="#1FFFFFFF"
+                BorderThickness="1"
+                Visibility="Collapsed"
+                Opacity="0"
+                MaxHeight="132"
+                RenderTransformOrigin="0.5,1">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="SectionScale" ScaleX="0.97" ScaleY="0.97" />
+                    <TranslateTransform x:Name="SectionShift" Y="4" />
+                </TransformGroup>
+            </Border.RenderTransform>
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="SectionList" />
+            </ScrollViewer>
+        </Border>
+
+        <Border x:Name="HoverBar"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Bottom"
+                Margin="0,0,0,8"
+                Padding="4"
+                CornerRadius="10"
+                Background="#EB1E1C1A"
+                BorderBrush="#1AFFFFFF"
+                BorderThickness="1"
+                Opacity="0"
+                Visibility="Collapsed"
+                RenderTransformOrigin="0.5,0.5">
+            <Border.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="HoverScale" ScaleX="0.97" ScaleY="0.97" />
+                    <TranslateTransform x:Name="HoverShift" Y="4" />
+                </TransformGroup>
+            </Border.RenderTransform>
+            <StackPanel Orientation="Horizontal">
+                <Button x:Name="PlayButton" Style="{StaticResource HoverIconButton}" Click="OnPlayClick">
+                    <Path x:Name="PlayGlyph"
+                          Fill="#F3F1EC"
+                          Stretch="Uniform"
+                          Width="14"
+                          Height="14"
+                          RenderTransformOrigin="0.5,0.5"
+                          Data="M4.6,2.6 L4.6,12.4 L12.4,7.5 Z">
+                        <Path.RenderTransform>
+                            <ScaleTransform x:Name="PlayGlyphScale" ScaleX="1" ScaleY="1" />
+                        </Path.RenderTransform>
+                    </Path>
+                </Button>
+                <Button x:Name="BackButton" Style="{StaticResource HoverIconButton}" Click="OnBackClick" Margin="4,0,0,0">
+                    <Path Stroke="#F3F1EC" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent" Width="14" Height="14" Stretch="Uniform"
+                          Data="M8.2,3.2 L4,7.5 L8.2,11.8 M12.2,3.2 L8,7.5 L12.2,11.8" />
+                </Button>
+                <Button x:Name="SectionButton" Style="{StaticResource HoverIconButton}" Click="OnSectionClick" Margin="4,0,0,0" Visibility="Collapsed">
+                    <Path x:Name="SectionGlyph" Stroke="#F3F1EC" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="14" Height="14" Stretch="Uniform"
+                          Data="M3,4.2 L12,4.2 M3,7.5 L12,7.5 M3,10.8 L9,10.8" />
+                </Button>
+                <Button x:Name="SettingsButton" Style="{StaticResource HoverIconButton}" Click="OnSettingsClick" Margin="4,0,0,0">
+                    <Path Stroke="#F3F1EC" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="14" Height="14" Stretch="Uniform"
+                          Data="M2.5,4.8 L12.5,4.8 M2.5,10.2 L12.5,10.2 M5.6,3.1 A1.7,1.7 0 1 1 5.59,3.1 Z M9.4,8.5 A1.7,1.7 0 1 1 9.39,8.5 Z" />
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

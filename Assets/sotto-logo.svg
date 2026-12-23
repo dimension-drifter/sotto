@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Sotto teleprompter logo">
+  <defs>
+    <linearGradient id="sotto-surface" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1E1C1A" />
+      <stop offset="100%" stop-color="#121110" />
+    </linearGradient>
+    <linearGradient id="sotto-rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.04" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer studio aperture squircle -->
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#sotto-surface)" />
+  <rect x="6.5" y="6.5" width="115" height="115" rx="27.5" fill="none" stroke="url(#sotto-rim)" stroke-width="1" />
+
+  <!-- Top receded line (scrolled past) -->
+  <rect x="28" y="38" width="58" height="7" rx="3.5" fill="#F3F1EC" fill-opacity="0.28" />
+
+  <!-- Center active reading line + Tally Amber eyeline cue dot -->
+  <circle cx="33" cy="64" r="5.5" fill="#E5A03B" />
+  <rect x="47" y="59.5" width="53" height="9" rx="4.5" fill="#F3F1EC" />
+
+  <!-- Bottom receded line (upcoming) -->
+  <rect x="28" y="83" width="44" height="7" rx="3.5" fill="#F3F1EC" fill-opacity="0.28" />
+</svg>

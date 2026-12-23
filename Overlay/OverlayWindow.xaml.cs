@@ -1,0 +1,881 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using NotchPrompter.Model;
+using NotchPrompter.Native;
+using NotchPrompter.Settings;
+
+namespace NotchPrompter.Overlay;
+
+public partial class OverlayWindow : Window
+{
+    private readonly PrompterEngine _engine;
+    private readonly Action _openSettings;
+    private readonly Action _onLayoutSaved;
+    private HwndSource? _source;
+    private IntPtr _hwnd;
+    private bool _placed;
+    private readonly DispatcherTimer _animTimer = new() { Interval = TimeSpan.FromMilliseconds(15) };
+    private int _animFromX, _animFromY, _animFromW, _animFromH;
+    private int _animToX, _animToY, _animToW, _animToH;
+    private bool _hideAfterAnim;
+    private bool _layoutQueued;
+    private bool _hoverShown;
+    private bool _rendering;
+    private readonly Stopwatch _animClock = new();
+    private bool _dragging;
+    private bool _resizing;
+    private int _dragStartX, _dragStartY, _dragOriginX, _dragOriginY, _dragOriginW, _dragOriginH;
+    private string _resizeEdge = "";
+    private bool _sectionsOpen;
+    private bool _stayOnTop = true;
+    private CaptureStatus _captureStatus;
+    private string _lastTheme = "";
+    private bool _wasBusy;
+    private bool _wasCountingDown;
+    private int _lastCountdownDigit = -1;
+
+    public OverlayWindow(PrompterEngine engine, Action openSettings, Action onLayoutSaved)
+    {
+        _engine = engine;
+        _openSettings = openSettings;
+        _onLayoutSaved = onLayoutSaved;
+        InitializeComponent();
+
+        _engine.Changed += OnEngineChanged;
+        _engine.LayoutChanged += QueueLayout;
+        Loaded += (_, _) =>
+        {
+            ApplyLayout();
+            Place(false);
+            if (_engine.IsVisible)
+                Slide(true, SystemParameters.ClientAreaAnimation);
+        };
+
+        _animTimer.Tick += OnAnimTick;
+        MouseEnter += (_, _) => _engine.HoverEnter();
+        MouseLeave += (_, _) =>
+        {
+            if (!_dragging && !_resizing)
+                _engine.HoverLeave();
+        };
+        MouseWheel += OnWheel;
+        MouseLeftButtonDown += OnDragStart;
+        MouseMove += OnDragMove;
+        MouseLeftButtonUp += OnDragEnd;
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        _hwnd = new WindowInteropHelper(this).Handle;
+        _source = HwndSource.FromHwnd(_hwnd);
+        _source?.AddHook(WndProc);
+        Win32.ApplyOverlayStyles(_hwnd);
+        ApplyCaptureAffinity();
+    }
+
+    internal CaptureStatus LastCapture => _captureStatus;
+
+    internal IntPtr Handle => _hwnd;
+
+    internal void CycleCaptureAffinity()
+    {
+        CaptureAffinity.Cycle(_hwnd, _engine.Settings.HideFromScreenRecording);
+        ApplyCaptureAffinity();
+    }
+
+    public void SetStayOnTop(bool stayOnTop)
+    {
+        _stayOnTop = stayOnTop;
+        Topmost = stayOnTop;
+        if (_hwnd == IntPtr.Zero)
+            return;
+        Win32.SetWindowPos(
+            _hwnd,
+            new IntPtr(stayOnTop ? Win32.HwndTopmost : Win32.HwndNotopmost),
+            0, 0, 0, 0,
+            Win32.SwpNomove | Win32.SwpNosize | Win32.SwpNoactivate);
+    }
+
+    public void RefreshFromSettings()
+    {
+        ApplyLayout();
+        Place(true);
+        ApplyCaptureAffinity();
+    }
+
+    public void ApplyVisibility(bool animate = true)
+    {
+        bool shouldAnimate = animate && SystemParameters.ClientAreaAnimation;
+        Slide(_engine.IsVisible, shouldAnimate);
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == Win32.WmMouseactivate)
+        {
+            handled = true;
+            return new IntPtr(Win32.MaNoactivate);
+        }
+        if (msg == Win32.WmDisplaychange || msg == Win32.WmDpichanged)
+            Dispatcher.BeginInvoke(() =>
+            {
+                Place(false);
+                CycleCaptureAffinity();
+            });
+        return IntPtr.Zero;
+    }
+
+    private void OnEngineChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(OnEngineChanged);
+            return;
+        }
+
+        ScrollShift.Y = -_engine.Offset;
+        UpdateProgress();
+        UpdatePlayGlyph();
+        UpdateHoverBar();
+        UpdateCountdown();
+        UpdateSilenceHint();
+        UpdateSectionButton();
+        UpdateRenderLoop();
+        UpdateEyeline();
+        UpdateSectionHighlight();
+    }
+
+    private void QueueLayout()
+    {
+        if (_layoutQueued)
+            return;
+        _layoutQueued = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _layoutQueued = false;
+            ApplyLayout();
+            Place(true);
+            ApplyCaptureAffinity();
+        });
+    }
+
+    private void ApplyLayout()
+    {
+        bool light = _engine.Settings.Theme == "light";
+        bool themeChanged = _lastTheme.Length > 0 && _lastTheme != _engine.Settings.Theme;
+        _lastTheme = _engine.Settings.Theme;
+
+        var palette = light ? ThemePalette.Light : ThemePalette.Dark;
+        var background = palette.Overlay;
+        var text = ScriptLayout.ResolveTextColor(_engine.Settings);
+        Root.Background = new SolidColorBrush(background);
+        Background = new SolidColorBrush(background);
+        FloatFrame.Visibility = _engine.Settings.Floating ? Visibility.Visible : Visibility.Collapsed;
+        FloatFrame.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(36, 24, 23, 21) : Color.FromArgb(26, 255, 255, 255));
+        ApplyHoverChrome(palette, light);
+
+        Width = _engine.Settings.Width;
+        Height = _engine.Settings.Height;
+        ScriptBlock.Width = Math.Max(40, _engine.Settings.Width);
+        ScriptLayout.Fill(ScriptBlock, _engine.Settings, new SolidColorBrush(text));
+        ScriptBlock.Measure(new Size(ScriptBlock.Width, double.PositiveInfinity));
+        _engine.ContentHeight = Math.Max(1, ScriptBlock.DesiredSize.Height);
+
+        ApplyFade(TopFade, _engine.Settings.EnableTopFade, _engine.Settings.TopFadeHeight, background, true);
+        ApplyFade(BottomFade, _engine.Settings.EnableBottomFade, _engine.Settings.BottomFadeHeight, background, false);
+        if (themeChanged)
+            AnimateRestyle();
+
+        var track = new SolidColorBrush(text) { Opacity = 0.10 };
+        ProgressTrack.Background = track;
+        ProgressTrack.Visibility = _engine.Settings.ShowProgressBar ? Visibility.Visible : Visibility.Collapsed;
+        EyelineTick.Fill = new SolidColorBrush(palette.Accent);
+        CountdownRing.BorderBrush = new SolidColorBrush(palette.Accent);
+        CountdownLabel.Foreground = new SolidColorBrush(palette.Text);
+        CountdownPill.Background = new SolidColorBrush(Color.FromArgb(238, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
+        CountdownPill.BorderBrush = new SolidColorBrush(palette.BorderControl);
+        SilenceDot.Fill = new SolidColorBrush(palette.Accent);
+        SilenceHint.Background = new SolidColorBrush(palette.Elevated);
+        SilenceHint.BorderBrush = new SolidColorBrush(palette.BorderControl);
+        SilenceText.Foreground = new SolidColorBrush(palette.Secondary);
+        SectionPanel.Background = new SolidColorBrush(palette.Elevated);
+        SectionPanel.BorderBrush = new SolidColorBrush(palette.BorderControl);
+        UpdateProgress();
+        UpdateEyeline();
+        ApplyOverlayTips();
+
+        ScrollShift.Y = -_engine.Offset;
+        UpdateProgress();
+        UpdatePlayGlyph();
+        UpdateHoverBar();
+        UpdateCountdown();
+        UpdateSilenceHint();
+        UpdateSectionButton();
+        UpdateSectionHighlight();
+        Cursor = _engine.Settings.Floating ? Cursors.SizeAll : Cursors.Arrow;
+        ShapeWindow();
+    }
+
+    private static void ApplyFade(Rectangle fade, bool enabled, double height, Color color, bool top)
+    {
+        fade.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
+        fade.Height = height;
+        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+        double[] stops = [0, 0.25, 0.50, 0.75, 1];
+        byte[] alphas = top ? [(byte)255, 199, 107, 36, 0] : [(byte)0, 36, 107, 199, 255];
+        for (int i = 0; i < stops.Length; i++)
+            brush.GradientStops.Add(new GradientStop(Color.FromArgb(alphas[i], color.R, color.G, color.B), stops[i]));
+        fade.Fill = brush;
+    }
+
+    private void UpdateProgress()
+    {
+        double trackHeight = Math.Max(0, ActualHeight - 20);
+        if (trackHeight <= 0)
+            trackHeight = Math.Max(0, Height - 24);
+        double ratio = _engine.ContentHeight <= 0 ? 0 : Math.Clamp(_engine.Offset / _engine.ContentHeight, 0, 1);
+        ProgressFill.Height = trackHeight * ratio;
+        bool light = _engine.Settings.Theme == "light";
+        var palette = light ? ThemePalette.Light : ThemePalette.Dark;
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
+        ProgressFill.Background = busy
+            ? new SolidColorBrush(palette.Accent) { Opacity = 0.75 }
+            : new SolidColorBrush(palette.Text) { Opacity = 0.35 };
+    }
+
+    private void UpdateEyeline()
+    {
+        double top = Math.Max(8, ActualHeight * 0.34);
+        EyelineTick.Margin = new Thickness(8, top, 0, 0);
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
+        double target = busy ? 0.55 : 0.20;
+        if (busy != _wasBusy && !_engine.LastActionFromKeyboard && SystemParameters.ClientAreaAnimation)
+        {
+            var anim = new DoubleAnimation(target, TimeSpan.FromMilliseconds(160))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            EyelineTick.BeginAnimation(OpacityProperty, anim);
+        }
+        else if (busy != _wasBusy)
+        {
+            EyelineTick.BeginAnimation(OpacityProperty, null);
+            EyelineTick.Opacity = target;
+        }
+    }
+
+    private void ApplyHoverChrome(ThemePalette palette, bool light)
+    {
+        Resources["HoverBtnHoverBrush"] = new SolidColorBrush(palette.SurfaceHover);
+        Resources["HoverBtnPressBrush"] = new SolidColorBrush(light ? Color.FromRgb(226, 222, 214) : Color.FromRgb(48, 46, 43));
+        HoverBar.Background = new SolidColorBrush(light ? Color.FromArgb(242, 255, 255, 255) : Color.FromArgb(238, 30, 28, 26));
+        HoverBar.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(34, 24, 23, 21) : Color.FromArgb(28, 255, 255, 255));
+        var ink = new SolidColorBrush(palette.Text);
+        PlayGlyph.Fill = ink;
+        foreach (var child in ((StackPanel)HoverBar.Child).Children)
+        {
+            if (child is Button button && button.Content is Path path)
+            {
+                if (path.Fill != null && path.Fill != Brushes.Transparent)
+                    path.Fill = ink;
+                if (path.Stroke != null)
+                    path.Stroke = ink;
+            }
+        }
+    }
+
+    private void UpdateSectionHighlight()
+    {
+        var palette = _engine.Settings.Theme == "light" ? ThemePalette.Light : ThemePalette.Dark;
+        SectionButton.Background = _sectionsOpen ? new SolidColorBrush(palette.AccentSoft) : Brushes.Transparent;
+        SectionGlyph.Stroke = new SolidColorBrush(_sectionsOpen ? palette.Accent : palette.Text);
+    }
+
+    private void ApplyOverlayTips()
+    {
+        bool hide = _engine.Settings.HideFromScreenRecording;
+        PlayButton.ToolTip = hide ? null : (_engine.Settings.VoiceActivation ? "Voice activation is on" : ((_engine.IsPlaying || _engine.IsCountingDown) ? "Pause" : "Play"));
+        BackButton.ToolTip = hide ? null : "Scroll back a few lines";
+        SectionButton.ToolTip = hide ? null : "Jump to a section";
+        SettingsButton.ToolTip = hide ? null : "Open Settings";
+    }
+
+    private void UpdatePlayGlyph()
+    {
+        bool light = _engine.Settings.Theme == "light";
+        var palette = light ? ThemePalette.Light : ThemePalette.Dark;
+        if (_engine.Settings.VoiceActivation)
+        {
+            PlayGlyph.Fill = new SolidColorBrush(palette.Accent);
+            PlayGlyph.Data = Geometry.Parse("M7.5,2.2 C6.4,2.2 5.6,3 5.6,4.1 L5.6,7.2 C5.6,8.3 6.4,9.1 7.5,9.1 C8.6,9.1 9.4,8.3 9.4,7.2 L9.4,4.1 C9.4,3 8.6,2.2 7.5,2.2 Z M4.2,7.4 C4.2,9.3 5.6,10.7 7.5,10.7 C9.4,10.7 10.8,9.3 10.8,7.4 L12,7.4 C12,9.8 10.2,11.7 8,12 L8,13.4 L7,13.4 L7,12 C4.8,11.7 3,9.8 3,7.4 Z");
+            PlayButton.IsEnabled = false;
+            ApplyOverlayTips();
+            _wasBusy = false;
+            return;
+        }
+
+        PlayButton.IsEnabled = true;
+        PlayGlyph.Fill = new SolidColorBrush(palette.Text);
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
+        PlayGlyph.Data = Geometry.Parse(busy
+            ? "M4.2,3 L6.2,3 L6.2,12 L4.2,12 Z M8.8,3 L10.8,3 L10.8,12 L8.8,12 Z"
+            : "M4.6,2.6 L4.6,12.4 L12.4,7.5 Z");
+        if (busy != _wasBusy && !_engine.LastActionFromKeyboard && SystemParameters.ClientAreaAnimation)
+        {
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var pulse = new DoubleAnimation(0.86, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease };
+            PlayGlyphScale.BeginAnimation(ScaleTransform.ScaleXProperty, pulse);
+            PlayGlyphScale.BeginAnimation(ScaleTransform.ScaleYProperty, pulse);
+        }
+        _wasBusy = busy;
+        ApplyOverlayTips();
+    }
+
+    private void UpdateHoverBar()
+    {
+        bool show = _engine.IsHovering && _engine.Settings.ShowHoverControls && _engine.IsVisible;
+        if (show == _hoverShown)
+            return;
+        _hoverShown = show;
+        if (show)
+        {
+            HoverBar.Visibility = Visibility.Visible;
+            AnimateHover(1, 1);
+        }
+        else if (HoverBar.Visibility == Visibility.Visible)
+        {
+            CloseSections(animate: false);
+            AnimateHover(0, 0.97, () => HoverBar.Visibility = Visibility.Collapsed);
+        }
+    }
+
+    private void UpdateCountdown()
+    {
+        if (_engine.IsCountingDown)
+        {
+            int digit = Math.Max(1, (int)Math.Ceiling(_engine.CountdownLeft));
+            CountdownLabel.Text = digit.ToString();
+            if (!_wasCountingDown)
+            {
+                _wasCountingDown = true;
+                _lastCountdownDigit = digit;
+                CountdownPill.Visibility = Visibility.Visible;
+                if (SystemParameters.ClientAreaAnimation)
+                {
+                    var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                    ScriptBlock.BeginAnimation(OpacityProperty, new DoubleAnimation(0.18, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+                    CountdownPill.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+                    CountdownScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.90, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+                    CountdownScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.90, 1, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
+                }
+                else
+                {
+                    ScriptBlock.Opacity = 0.18;
+                    CountdownPill.Opacity = 1;
+                }
+            }
+            else if (digit != _lastCountdownDigit)
+            {
+                _lastCountdownDigit = digit;
+                if (SystemParameters.ClientAreaAnimation)
+                {
+                    var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                    var tick = new DoubleAnimation(1.07, 1, TimeSpan.FromMilliseconds(130)) { EasingFunction = ease };
+                    CountdownScale.BeginAnimation(ScaleTransform.ScaleXProperty, tick);
+                    CountdownScale.BeginAnimation(ScaleTransform.ScaleYProperty, tick);
+                }
+            }
+        }
+        else if (_wasCountingDown)
+        {
+            _wasCountingDown = false;
+            _lastCountdownDigit = -1;
+            CountdownPill.Visibility = Visibility.Collapsed;
+            if (SystemParameters.ClientAreaAnimation)
+            {
+                var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+                ScriptBlock.BeginAnimation(OpacityProperty, new DoubleAnimation(1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+            }
+            else
+            {
+                ScriptBlock.BeginAnimation(OpacityProperty, null);
+                ScriptBlock.Opacity = 1;
+            }
+        }
+        else
+        {
+            CountdownPill.Visibility = Visibility.Collapsed;
+            if (ScriptBlock.Opacity < 0.99)
+                ScriptBlock.Opacity = 1;
+        }
+    }
+
+    private void UpdateSilenceHint()
+    {
+        if (_engine.ShowSilenceHint && _engine.Settings.VoiceActivation)
+        {
+            SilenceHint.Visibility = Visibility.Visible;
+            SilenceHint.Margin = new Thickness(12, 0, 12, _hoverShown ? 48 : 12);
+            SilenceText.Text = string.IsNullOrWhiteSpace(_engine.ActiveInputName)
+                ? "No microphone is available."
+                : "No sound from " + _engine.ActiveInputName + ".";
+        }
+        else
+        {
+            SilenceHint.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void UpdateSectionButton()
+    {
+        bool has = ScriptSections.Parse(_engine.Settings.Script).Count > 0;
+        SectionButton.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+        if (!has)
+            CloseSections(animate: false);
+    }
+
+    private void AnimateRestyle()
+    {
+        if (!SystemParameters.ClientAreaAnimation)
+            return;
+        double target = _engine.IsCountingDown ? 0.18 : 1;
+        var fade = new DoubleAnimation(target * 0.78, target, TimeSpan.FromMilliseconds(160))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        };
+        ScriptBlock.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void AnimateHover(double opacity, double scale, Action? done = null)
+    {
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            HoverBar.BeginAnimation(OpacityProperty, null);
+            HoverBar.Opacity = opacity;
+            HoverScale.ScaleX = 1;
+            HoverScale.ScaleY = 1;
+            HoverShift.Y = 0;
+            done?.Invoke();
+            return;
+        }
+
+        int ms = opacity > 0 ? 180 : 140;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var fade = new DoubleAnimation(opacity, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
+        var grow = new DoubleAnimation(scale, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
+        var rise = new DoubleAnimation(opacity > 0 ? 0 : 4, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
+        if (done != null)
+            fade.Completed += (_, _) => done();
+        HoverBar.BeginAnimation(OpacityProperty, fade);
+        HoverScale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+        HoverScale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+        HoverShift.BeginAnimation(TranslateTransform.YProperty, rise);
+    }
+
+    private void AnimateSectionPanel(bool open)
+    {
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            SectionPanel.BeginAnimation(OpacityProperty, null);
+            SectionPanel.Opacity = open ? 1 : 0;
+            SectionScale.ScaleX = 1;
+            SectionScale.ScaleY = 1;
+            SectionShift.Y = 0;
+            SectionPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            return;
+        }
+
+        int ms = open ? 150 : 110;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var fade = new DoubleAnimation(open ? 1 : 0, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
+        var grow = new DoubleAnimation(open ? 1 : 0.97, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
+        var rise = new DoubleAnimation(open ? 0 : 4, TimeSpan.FromMilliseconds(ms)) { EasingFunction = ease };
+        if (open)
+            SectionPanel.Visibility = Visibility.Visible;
+        else
+            fade.Completed += (_, _) =>
+            {
+                if (!_sectionsOpen)
+                    SectionPanel.Visibility = Visibility.Collapsed;
+            };
+        SectionPanel.BeginAnimation(OpacityProperty, fade);
+        SectionScale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+        SectionScale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+        SectionShift.BeginAnimation(TranslateTransform.YProperty, rise);
+    }
+
+    private void CloseSections(bool animate)
+    {
+        _sectionsOpen = false;
+        UpdateSectionHighlight();
+        if (animate && SectionPanel.Visibility == Visibility.Visible)
+            AnimateSectionPanel(false);
+        else
+            SectionPanel.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnWheel(object sender, MouseWheelEventArgs e)
+    {
+        double notches = e.Delta / 120.0;
+        _engine.Nudge(notches * 10.0 * 2.0);
+        e.Handled = true;
+    }
+
+    private void OnPlayClick(object sender, RoutedEventArgs e) => _engine.TogglePlay(fromKeyboard: false);
+    private void OnBackClick(object sender, RoutedEventArgs e) => _engine.ScrollBack();
+    private void OnSettingsClick(object sender, RoutedEventArgs e) => _openSettings();
+
+    private void OnSectionClick(object sender, RoutedEventArgs e)
+    {
+        if (_sectionsOpen)
+        {
+            CloseSections(animate: true);
+            return;
+        }
+
+        _sectionsOpen = true;
+        UpdateSectionHighlight();
+        SectionList.Children.Clear();
+        bool light = _engine.Settings.Theme == "light";
+        var palette = light ? ThemePalette.Light : ThemePalette.Dark;
+        var rowStyle = (Style)FindResource("SectionRowButton");
+        foreach (var section in ScriptSections.Parse(_engine.Settings.Script))
+        {
+            var captured = section;
+            var button = new Button
+            {
+                Style = rowStyle,
+                Content = new TextBlock
+                {
+                    Text = captured.Title,
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                },
+                Foreground = new SolidColorBrush(palette.Text),
+                ToolTip = _engine.Settings.HideFromScreenRecording ? null : captured.Title
+            };
+            button.Click += (_, _) =>
+            {
+                _engine.JumpTo(ScriptLayout.OffsetForIndex(_engine.Settings, captured.StartIndex));
+                CloseSections(animate: true);
+            };
+            SectionList.Children.Add(button);
+        }
+        AnimateSectionPanel(true);
+    }
+
+    private void OnDragStart(object sender, MouseButtonEventArgs e)
+    {
+        if (!_engine.Settings.Floating || e.OriginalSource is Button)
+            return;
+        GetWindowRect(out var rect);
+        Win32.GetCursorPos(out var pt);
+        _dragStartX = pt.X;
+        _dragStartY = pt.Y;
+        _dragOriginX = rect.Left;
+        _dragOriginY = rect.Top;
+        _dragOriginW = rect.Width;
+        _dragOriginH = rect.Height;
+        _resizeEdge = HitEdge(e.GetPosition(this));
+        _resizing = _resizeEdge.Length > 0;
+        _dragging = !_resizing;
+        CaptureMouse();
+        e.Handled = true;
+    }
+
+    private void OnDragMove(object sender, MouseEventArgs e)
+    {
+        if (_engine.Settings.Floating && !_dragging && !_resizing)
+        {
+            Cursor = HitEdge(e.GetPosition(this)) switch
+            {
+                "left" or "right" => Cursors.SizeWE,
+                "top" or "bottom" => Cursors.SizeNS,
+                "topleft" or "bottomright" => Cursors.SizeNWSE,
+                "topright" or "bottomleft" => Cursors.SizeNESW,
+                _ => Cursors.SizeAll
+            };
+        }
+
+        if (!_dragging && !_resizing)
+            return;
+
+        Win32.GetCursorPos(out var pt);
+        int dx = pt.X - _dragStartX;
+        int dy = pt.Y - _dragStartY;
+        int x = _dragOriginX;
+        int y = _dragOriginY;
+        int w = _dragOriginW;
+        int h = _dragOriginH;
+        if (_dragging)
+        {
+            x += dx;
+            y += dy;
+        }
+        else
+        {
+            if (_resizeEdge.Contains("left"))
+            {
+                x += dx;
+                w -= dx;
+            }
+            if (_resizeEdge.Contains("right"))
+                w += dx;
+            if (_resizeEdge.Contains("top"))
+            {
+                y += dy;
+                h -= dy;
+            }
+            if (_resizeEdge.Contains("bottom"))
+                h += dy;
+            w = Math.Max(150, w);
+            h = Math.Max(80, h);
+        }
+        MoveTo(x, y, w, h);
+        ShapeWindow();
+    }
+
+    private void OnDragEnd(object sender, MouseButtonEventArgs e)
+    {
+        if (!_dragging && !_resizing)
+            return;
+        ReleaseMouseCapture();
+        GetWindowRect(out var rect);
+        uint dpi = Win32.GetDpiForWindow(_hwnd);
+        if (dpi == 0) dpi = 96;
+        double scale = dpi / 96.0;
+        _engine.Settings.FloatLeft = rect.Left / scale;
+        _engine.Settings.FloatTop = rect.Top / scale;
+        if (_resizing)
+        {
+            _engine.Settings.Width = Math.Clamp(rect.Width / scale, 150, 600);
+            _engine.Settings.Height = Math.Clamp(rect.Height / scale, 80, 500);
+            _engine.NotifyLayout();
+        }
+        else
+        {
+            _engine.Notify();
+        }
+        _onLayoutSaved();
+        _dragging = false;
+        _resizing = false;
+        _resizeEdge = "";
+    }
+
+    private string HitEdge(Point p)
+    {
+        const double grip = 14;
+        bool left = p.X <= grip;
+        bool right = p.X >= ActualWidth - grip;
+        bool top = p.Y <= grip;
+        bool bottom = p.Y >= ActualHeight - grip;
+        if (top && left) return "topleft";
+        if (top && right) return "topright";
+        if (bottom && left) return "bottomleft";
+        if (bottom && right) return "bottomright";
+        if (left) return "left";
+        if (right) return "right";
+        if (top) return "top";
+        if (bottom) return "bottom";
+        return "";
+    }
+
+    private void UpdateRenderLoop()
+    {
+        bool want = (_engine.IsPlaying || _engine.IsCountingDown) && _engine.IsVisible;
+        if (want == _rendering)
+            return;
+        _rendering = want;
+        if (want)
+            CompositionTarget.Rendering += OnRender;
+        else
+            CompositionTarget.Rendering -= OnRender;
+    }
+
+    private void OnRender(object? sender, EventArgs e)
+    {
+        _engine.Tick();
+    }
+
+    public void Place(bool animate)
+    {
+        if (_hwnd == IntPtr.Zero)
+            return;
+
+        TargetFrame(out int x, out int y, out int w, out int h);
+
+        if (!_placed || !animate || !SystemParameters.ClientAreaAnimation)
+        {
+            MoveTo(x, _engine.IsVisible ? y : y - h, w, h);
+            _placed = true;
+            ShapeWindow();
+            return;
+        }
+
+        GetWindowRect(out var current);
+        StartAnim(current.Left, current.Top, current.Width, current.Height, x, y, w, h, false, 200, true);
+    }
+
+    private void Slide(bool show, bool animate)
+    {
+        if (_hwnd == IntPtr.Zero)
+        {
+            if (show) Show();
+            else Hide();
+            return;
+        }
+
+        TargetFrame(out int x, out int shownY, out int w, out int h);
+        int hiddenY = shownY - h;
+
+        if (!animate)
+        {
+            _animTimer.Stop();
+            if (show)
+            {
+                Show();
+                MoveTo(x, shownY, w, h);
+                ShapeWindow();
+            }
+            else
+            {
+                Hide();
+            }
+            UpdateRenderLoop();
+            return;
+        }
+
+        if (show)
+        {
+            Show();
+            Win32.SetWindowPos(_hwnd, InsertAfter(), x, hiddenY, w, h, Win32.SwpNoactivate | Win32.SwpShowwindow);
+            StartAnim(x, hiddenY, w, h, x, shownY, w, h, false, 220, false);
+        }
+        else
+        {
+            GetWindowRect(out var current);
+            StartAnim(current.Left, current.Top, current.Width, current.Height, x, hiddenY, w, h, true, 180, false);
+        }
+        UpdateRenderLoop();
+    }
+
+    private void TargetFrame(out int x, out int y, out int w, out int h)
+    {
+        var displays = Win32.EnumerateDisplays();
+        DisplayInfo display = Win32.ResolveDisplay(displays, _engine.Settings.SelectedScreenId, _engine.Settings.SelectedScreenIndex);
+        _engine.Settings.SelectedScreenId = display.Id;
+        _engine.Settings.SelectedScreenIndex = Math.Max(0, displays.FindIndex(d => d.Id == display.Id));
+
+        uint dpi = Win32.GetDpiForWindow(_hwnd);
+        if (dpi == 0) dpi = 96;
+        double scale = dpi / 96.0;
+        w = Math.Max(1, (int)Math.Round(_engine.Settings.Width * scale));
+        h = Math.Max(1, (int)Math.Round(_engine.Settings.Height * scale));
+
+        if (_engine.Settings.Floating)
+        {
+            if (_engine.Settings.FloatLeft == null || _engine.Settings.FloatTop == null)
+            {
+                x = display.Work.Left + Math.Max(0, (display.Work.Width - w) / 2);
+                y = display.Work.Top + Math.Max(0, (display.Work.Height - h) / 3);
+            }
+            else
+            {
+                x = (int)Math.Round(_engine.Settings.FloatLeft.Value * scale);
+                y = (int)Math.Round(_engine.Settings.FloatTop.Value * scale);
+            }
+            Win32.ClampFloating(ref x, ref y, w, h, displays);
+            return;
+        }
+
+        double a = _engine.Settings.HorizontalAlignment switch
+        {
+            "left" => 0,
+            "right" => 1,
+            _ => 0.5
+        };
+        int pad = (int)Math.Round(20 * scale);
+        x = display.Bounds.Left + pad + (int)Math.Round((display.Bounds.Width - w - pad * 2) * a);
+        y = display.Bounds.Top;
+    }
+
+    private void StartAnim(int fromX, int fromY, int fromW, int fromH, int toX, int toY, int toW, int toH, bool hideAfter, int durationMs, bool easeInOut)
+    {
+        _animFromX = fromX; _animFromY = fromY; _animFromW = fromW; _animFromH = fromH;
+        _animToX = toX; _animToY = toY; _animToW = toW; _animToH = toH;
+        _hideAfterAnim = hideAfter;
+        _animClock.Restart();
+        _animDuration = durationMs;
+        _animEaseInOut = easeInOut;
+        _animTimer.Start();
+    }
+
+    private int _animDuration = 220;
+    private bool _animEaseInOut;
+
+    private void OnAnimTick(object? sender, EventArgs e)
+    {
+        double t = Math.Clamp(_animClock.Elapsed.TotalMilliseconds / _animDuration, 0, 1);
+        double eased = _animEaseInOut ? EaseInOut(t) : EaseOut(t);
+        int x = Lerp(_animFromX, _animToX, eased);
+        int y = Lerp(_animFromY, _animToY, eased);
+        int w = Lerp(_animFromW, _animToW, eased);
+        int h = Lerp(_animFromH, _animToH, eased);
+        MoveTo(x, y, w, h);
+        if (t >= 1)
+        {
+            _animTimer.Stop();
+            ShapeWindow();
+            if (_hideAfterAnim)
+                Hide();
+        }
+    }
+
+    private void MoveTo(int x, int y, int w, int h)
+    {
+        Win32.SetWindowPos(_hwnd, InsertAfter(), x, y, w, h, Win32.SwpNoactivate | Win32.SwpShowwindow);
+    }
+
+    private IntPtr InsertAfter() => new(_stayOnTop ? Win32.HwndTopmost : Win32.HwndNotopmost);
+
+    private void ShapeWindow()
+    {
+        if (_hwnd == IntPtr.Zero)
+            return;
+        GetWindowRect(out var rect);
+        uint dpi = Win32.GetDpiForWindow(_hwnd);
+        if (dpi == 0) dpi = 96;
+        int radius = Math.Max(8, (int)Math.Round(16 * dpi / 96.0));
+        Win32.ShapeOverlay(_hwnd, rect.Width, rect.Height, radius, _engine.Settings.Floating);
+    }
+
+    private void ApplyCaptureAffinity()
+    {
+        if (_hwnd == IntPtr.Zero)
+            return;
+        _captureStatus = CaptureAffinity.Apply(_hwnd, _engine.Settings.HideFromScreenRecording);
+    }
+
+    private void GetWindowRect(out Win32.Rect rect)
+    {
+        rect = default;
+        NativeMethods.GetWindowRect(_hwnd, out rect);
+    }
+
+    private static int Lerp(int a, int b, double t) => (int)Math.Round(a + (b - a) * t);
+    private static double EaseOut(double t) => 1 - Math.Pow(1 - t, 3);
+    private static double EaseInOut(double t) => t < 0.5 ? 4 * t * t * t : 1 - Math.Pow(-2 * t + 2, 3) / 2;
+
+    private static class NativeMethods
+    {
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        public static extern bool GetWindowRect(IntPtr hWnd, out Win32.Rect lpRect);
+    }
+}

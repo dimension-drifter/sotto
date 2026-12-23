@@ -1,0 +1,1182 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using Microsoft.Win32;
+using NotchPrompter.Model;
+using NotchPrompter.Native;
+using NotchPrompter.Services;
+
+namespace NotchPrompter.Settings;
+
+public partial class SettingsWindow : Window
+{
+    private static readonly Regex CuePattern = new(@"\[[^\]]+\]", RegexOptions.Compiled);
+
+    private readonly PrompterEngine _engine;
+    private readonly Action _onChanged;
+    private readonly Func<bool, bool> _setVoice;
+    private readonly Action<bool> _setShortcuts;
+    private readonly Func<string> _hotkeyStatus;
+    private bool _loading = true;
+    private bool _highlighting;
+    private bool _alertOpen;
+    private string _tab = "script";
+    private ThemePalette _palette = ThemePalette.Dark;
+    private string? _capturingShortcut;
+    private string _scriptFilter = "";
+    private bool _compactSidebar;
+    private bool _compactScript;
+
+    public SettingsWindow(
+        PrompterEngine engine,
+        Action onChanged,
+        Func<bool, bool> setVoice,
+        Action<bool> setShortcuts,
+        Func<string> hotkeyStatus)
+    {
+        _engine = engine;
+        _onChanged = onChanged;
+        _setVoice = setVoice;
+        _setShortcuts = setShortcuts;
+        _hotkeyStatus = hotkeyStatus;
+        InitializeComponent();
+        VersionLabel.Text = "Sotto " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+        PreviewKeyDown += OnPreviewKeyDown;
+        SizeChanged += (_, _) => ApplyResponsiveLayout();
+        _engine.Changed += OnEngineChanged;
+        Loaded += (_, _) =>
+        {
+            PlaceClearOfOverlay();
+            PullFromEngine();
+            SelectTab("script");
+            ApplyResponsiveLayout();
+            _loading = false;
+            AnimateOpen();
+        };
+        _engine.LayoutChanged += OnEngineLayout;
+        Closed += (_, _) =>
+        {
+            _engine.Changed -= OnEngineChanged;
+            _engine.LayoutChanged -= OnEngineLayout;
+        };
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        int corner = Win32.DwmwcpRound;
+        Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaWindowCornerPreference, ref corner, sizeof(int));
+        ApplyCaptureAffinity();
+    }
+
+    public bool HideFromCapture => _engine.Settings.HideFromScreenRecording;
+
+    public void ApplyCaptureAffinity()
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        var status = CaptureAffinity.Apply(hwnd, _engine.Settings.HideFromScreenRecording);
+        if (CaptureStatusLabel != null)
+            CaptureStatusLabel.Text = CaptureAffinity.Describe(_engine.Settings.HideFromScreenRecording, status);
+    }
+
+    public void CycleCaptureAffinity()
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        CaptureAffinity.Cycle(hwnd, _engine.Settings.HideFromScreenRecording);
+        ApplyCaptureAffinity();
+    }
+
+    public void RefreshMicrophones()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(RefreshMicrophones);
+            return;
+        }
+        bool prev = _loading;
+        _loading = true;
+        FillMics();
+        _loading = prev;
+    }
+
+    public void SetModalScrim(bool visible)
+    {
+        if (ModalScrim == null)
+            return;
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            ModalScrim.BeginAnimation(OpacityProperty, null);
+            ModalScrim.Opacity = visible ? 1 : 0;
+            ModalScrim.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            return;
+        }
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        if (visible)
+        {
+            ModalScrim.Visibility = Visibility.Visible;
+            ModalScrim.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(120)) { EasingFunction = ease });
+        }
+        else
+        {
+            var anim = new DoubleAnimation(0, TimeSpan.FromMilliseconds(100)) { EasingFunction = ease };
+            anim.Completed += (_, _) => ModalScrim.Visibility = Visibility.Collapsed;
+            ModalScrim.BeginAnimation(OpacityProperty, anim);
+        }
+    }
+
+    public void ShowMicrophoneAlert()
+    {
+        if (_alertOpen || !_engine.MicrophoneDenied)
+            return;
+
+        _alertOpen = true;
+        _engine.ClearMicrophoneDenied();
+        try
+        {
+            ConfirmWindow.Ask(
+                this,
+                "Microphone access denied",
+                "Windows blocked microphone access for desktop apps. Turn on microphone access in Settings, Privacy and security, Microphone, then enable voice activation again.",
+                "OK",
+                _engine.Settings.Theme == "light");
+        }
+        finally
+        {
+            _alertOpen = false;
+        }
+    }
+
+    private void ApplyResponsiveLayout()
+    {
+        bool compactSide = ActualWidth > 0 && ActualWidth < 580;
+        if (compactSide != _compactSidebar)
+        {
+            _compactSidebar = compactSide;
+            SidebarColumn.Width = new GridLength(compactSide ? 52 : 160);
+            SidebarBorder.Padding = compactSide ? new Thickness(6, 10, 6, 10) : new Thickness(10, 12, 10, 12);
+            var vis = compactSide ? Visibility.Collapsed : Visibility.Visible;
+            TabScriptLabel.Visibility = vis;
+            TabAppearanceLabel.Visibility = vis;
+            TabLayoutLabel.Visibility = vis;
+            TabBehaviorLabel.Visibility = vis;
+            TabVoiceLabel.Visibility = vis;
+            TabShortcutsLabel.Visibility = vis;
+            VersionLabel.Visibility = vis;
+            var align = compactSide ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
+            var pad = compactSide ? new Thickness(0) : new Thickness(10, 0, 10, 0);
+            foreach (var tab in new[] { TabScript, TabAppearance, TabLayout, TabBehavior, TabVoice, TabShortcuts })
+            {
+                tab.HorizontalContentAlignment = align;
+                tab.Padding = pad;
+                if (tab.Content is StackPanel sp && sp.Children.Count > 0 && sp.Children[0] is System.Windows.Shapes.Path icon)
+                    icon.Margin = compactSide ? new Thickness(0) : new Thickness(0, 0, 8, 0);
+            }
+        }
+
+        bool compactScript = ActualWidth > 0 && ActualWidth < 600;
+        if (compactScript != _compactScript)
+        {
+            _compactScript = compactScript;
+            if (compactScript)
+            {
+                ScriptListCol.Width = new GridLength(1, GridUnitType.Star);
+                ScriptEditorCol.Width = new GridLength(0);
+                ScriptTopRow.Height = GridLength.Auto;
+                ScriptBottomRow.Height = new GridLength(1, GridUnitType.Star);
+                Grid.SetColumn(ScriptLibraryPanel, 0);
+                Grid.SetRow(ScriptLibraryPanel, 0);
+                ScriptLibraryPanel.Margin = new Thickness(0, 0, 0, 10);
+                ScriptList.MaxHeight = 86;
+                NewScriptButton.Visibility = Visibility.Collapsed;
+                CompactNewScriptButton.Visibility = Visibility.Visible;
+
+                Grid.SetColumn(ScriptEditorPanel, 0);
+                Grid.SetRow(ScriptEditorPanel, 1);
+            }
+            else
+            {
+                ScriptListCol.Width = new GridLength(164);
+                ScriptEditorCol.Width = new GridLength(1, GridUnitType.Star);
+                ScriptTopRow.Height = new GridLength(1, GridUnitType.Star);
+                ScriptBottomRow.Height = new GridLength(0);
+                Grid.SetColumn(ScriptLibraryPanel, 0);
+                Grid.SetRow(ScriptLibraryPanel, 0);
+                ScriptLibraryPanel.Margin = new Thickness(0, 0, 12, 0);
+                ScriptList.MaxHeight = double.PositiveInfinity;
+                NewScriptButton.Visibility = Visibility.Visible;
+                CompactNewScriptButton.Visibility = Visibility.Collapsed;
+
+                Grid.SetColumn(ScriptEditorPanel, 1);
+                Grid.SetRow(ScriptEditorPanel, 0);
+            }
+        }
+    }
+
+    private void OnEngineLayout()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(OnEngineLayout);
+            return;
+        }
+        _loading = true;
+        WidthSlider.Value = _engine.Settings.Width;
+        HeightSlider.Value = _engine.Settings.Height;
+        FloatCheck.IsChecked = _engine.Settings.Floating;
+        _loading = false;
+        RefreshLabels();
+        RefreshVisibility();
+    }
+
+    private void PlaceClearOfOverlay()
+    {
+        var work = SystemParameters.WorkArea;
+        OverlayBand(work, out double overlayTop, out double overlayBottom);
+        double below = work.Bottom - overlayBottom - 8;
+        double above = overlayTop - work.Top - 8;
+        double top;
+        double available;
+        if (below >= 480)
+        {
+            top = overlayBottom + 8;
+            available = below;
+        }
+        else if (above >= 480)
+        {
+            available = above;
+            top = overlayTop - Math.Min(Height, available) - 8;
+        }
+        else
+        {
+            available = Math.Max(380, work.Height - 16);
+            top = work.Top + Math.Max(8, (work.Height - Math.Min(Height, available)) / 2);
+        }
+
+        MinWidth = Math.Min(460, Math.Max(360, work.Width - 16));
+        MinHeight = Math.Min(380, available);
+        Width = Math.Min(680, Math.Max(MinWidth, work.Width - 16));
+        Height = Math.Min(Math.Max(640, MinHeight), available);
+        Left = work.Left + Math.Max(0, (work.Width - Width) / 2);
+        Top = Math.Max(work.Top + 8, Math.Min(top, work.Bottom - Height - 8));
+    }
+
+    private void OverlayBand(Rect work, out double overlayTop, out double overlayBottom)
+    {
+        if (_engine.Settings.Floating)
+        {
+            overlayTop = _engine.Settings.FloatTop ?? work.Top + Math.Max(0, (work.Height - _engine.Settings.Height) / 3);
+            overlayBottom = overlayTop + _engine.Settings.Height;
+            return;
+        }
+
+        overlayTop = work.Top;
+        overlayBottom = work.Top + _engine.Settings.Height;
+    }
+
+    private void OnEngineChanged()
+    {
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(OnEngineChanged);
+            return;
+        }
+
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
+        PlayLabel.Text = busy ? "Pause" : "Play";
+        PlayFooterGlyph.Data = Geometry.Parse(busy
+            ? "M2,1.5 L4,1.5 L4,8.5 L2,8.5 Z M6,1.5 L8,1.5 L8,8.5 L6,8.5 Z"
+            : "M2.2,1.2 L2.2,8.8 L8.6,5 Z");
+        PlayButton.IsEnabled = !_engine.Settings.VoiceActivation;
+        ShowHideLabel.Text = _engine.IsVisible ? "Hide" : "Show";
+        RefreshSpeedChrome();
+        UpdateMeter();
+        RefreshWordCount();
+        if (_engine.MicrophoneDenied)
+            ShowMicrophoneAlert();
+    }
+
+    private void PullFromEngine()
+    {
+        _loading = true;
+        var s = _engine.Settings;
+        SetEditorText(s.Script);
+        RefreshScriptList();
+        RefreshWordCount();
+        RefreshSections();
+        FontSizeSlider.Value = s.FontSize;
+        LineSpacingSlider.Value = s.LineSpacing;
+        TopFadeCheck.IsChecked = s.EnableTopFade;
+        BottomFadeCheck.IsChecked = s.EnableBottomFade;
+        TopFadeSlider.Value = s.TopFadeHeight;
+        BottomFadeSlider.Value = s.BottomFadeHeight;
+        WidthSlider.Value = s.Width;
+        HeightSlider.Value = s.Height;
+        SpeedSlider.Value = s.Speed;
+        HoverPauseCheck.IsChecked = s.PauseOnHover;
+        HoverControlsCheck.IsChecked = s.ShowHoverControls;
+        ProgressCheck.IsChecked = s.ShowProgressBar;
+        CaptureCheck.IsChecked = s.HideFromScreenRecording;
+        FloatCheck.IsChecked = s.Floating;
+        CountdownCheck.IsChecked = s.CountdownSeconds > 0;
+        CountdownSlider.Value = Math.Max(1, s.CountdownSeconds);
+        VoiceCheck.IsChecked = s.VoiceActivation;
+        FillMics();
+        ThresholdSlider.Value = s.AudioThreshold;
+        ShortcutsCheck.IsChecked = s.EnableGlobalKeyboardShortcuts;
+        IncrementSlider.Value = s.SpeedIncrement;
+        ScrollAmountSlider.Value = s.ManualScrollAmount;
+        ApplyChrome(s.Theme == "light");
+        FillScreens();
+        var displays = Win32.EnumerateDisplays();
+        var chosen = Win32.ResolveDisplay(displays, s.SelectedScreenId, s.SelectedScreenIndex);
+        int screenIndex = Math.Max(0, displays.FindIndex(d => d.Id == chosen.Id));
+        ScreenBox.SelectedIndex = Math.Clamp(screenIndex, 0, Math.Max(0, ScreenBox.Items.Count - 1));
+        RefreshLabels();
+        RefreshTiles();
+        RefreshVisibility();
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
+        PlayLabel.Text = busy ? "Pause" : "Play";
+        PlayFooterGlyph.Data = Geometry.Parse(busy
+            ? "M2,1.5 L4,1.5 L4,8.5 L2,8.5 Z M6,1.5 L8,1.5 L8,8.5 L6,8.5 Z"
+            : "M2.2,1.2 L2.2,8.8 L8.6,5 Z");
+        PlayButton.IsEnabled = !s.VoiceActivation;
+        ShowHideLabel.Text = _engine.IsVisible ? "Hide" : "Show";
+        _loading = false;
+    }
+
+    private void FillScreens()
+    {
+        ScreenBox.Items.Clear();
+        var displays = Win32.EnumerateDisplays();
+        foreach (var display in displays)
+            ScreenBox.Items.Add(display.Name);
+    }
+
+    private void RefreshLabels()
+    {
+        FontSizeValue.Text = $"{(int)FontSizeSlider.Value} pt";
+        LineSpacingValue.Text = $"{(int)LineSpacingSlider.Value} pt";
+        TopFadeValue.Text = $"{(int)TopFadeSlider.Value} px";
+        BottomFadeValue.Text = $"{(int)BottomFadeSlider.Value} px";
+        WidthValue.Text = $"{(int)WidthSlider.Value} px";
+        HeightValue.Text = $"{(int)HeightSlider.Value} px";
+        SpeedValue.Text = $"{(int)SpeedSlider.Value} pt/s";
+        FooterSpeedLabel.Text = $"{(int)_engine.Settings.Speed} pt/s";
+        ThresholdValue.Text = $"{(int)(ThresholdSlider.Value * 1000)}%";
+        IncrementValue.Text = $"{(int)IncrementSlider.Value} pt/s";
+        ScrollAmountValue.Text = $"{(int)ScrollAmountSlider.Value} px";
+        CountdownValue.Text = $"{(int)CountdownSlider.Value} s";
+        HotkeyStatus.Text = _hotkeyStatus();
+        RefreshShortcutLabels();
+        UpdateMeter();
+        UpdateThresholdMarker();
+        RefreshWordCount();
+    }
+
+    private void RefreshVisibility()
+    {
+        TopFadePanel.Visibility = TopFadeCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        BottomFadePanel.Visibility = BottomFadeCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        VoiceDetails.Visibility = VoiceCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        ShortcutDetails.Visibility = ShortcutsCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        CountdownPanel.Visibility = CountdownCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        DockRow.Visibility = FloatCheck.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void RefreshTiles()
+    {
+        PaintTile(FontDefault, _engine.Settings.FontDesign == "default");
+        PaintTile(FontSerif, _engine.Settings.FontDesign == "serif");
+        PaintTile(FontRounded, _engine.Settings.FontDesign == "rounded");
+        PaintTile(FontMono, _engine.Settings.FontDesign == "monospaced");
+        PaintTile(AlignLeft, _engine.Settings.TextAlignment == "leading");
+        PaintTile(AlignCenter, _engine.Settings.TextAlignment == "center");
+        PaintTile(AlignRight, _engine.Settings.TextAlignment == "trailing");
+        PaintTile(PosLeft, _engine.Settings.HorizontalAlignment == "left");
+        PaintTile(PosCenter, _engine.Settings.HorizontalAlignment == "center");
+        PaintTile(PosRight, _engine.Settings.HorizontalAlignment == "right");
+        PaintTile(ColorTheme, _engine.Settings.TextColor == "theme");
+        PaintTile(ColorWhite, _engine.Settings.TextColor == "white");
+        PaintTile(ColorBlack, _engine.Settings.TextColor == "black");
+        PaintTile(ColorGreen, _engine.Settings.TextColor == "green");
+        PaintTile(ColorCyan, _engine.Settings.TextColor == "cyan");
+        PaintTile(ColorYellow, _engine.Settings.TextColor == "yellow");
+        PaintTile(ColorMagenta, _engine.Settings.TextColor == "magenta");
+        PaintTab(TabScript, _tab == "script");
+        PaintTab(TabAppearance, _tab == "appearance");
+        PaintTab(TabLayout, _tab == "layout");
+        PaintTab(TabBehavior, _tab == "behavior");
+        PaintTab(TabVoice, _tab == "voice");
+        PaintTab(TabShortcuts, _tab == "shortcuts");
+    }
+
+    private void PaintTile(Button button, bool selected)
+    {
+        button.Background = new SolidColorBrush(selected ? _palette.AccentSoft : _palette.Control);
+        button.Foreground = new SolidColorBrush(selected ? _palette.Accent : _palette.Text);
+        button.BorderBrush = new SolidColorBrush(selected ? _palette.Accent : _palette.BorderControl);
+        button.BorderThickness = new Thickness(selected ? 1.5 : 1);
+    }
+
+    private void PaintTab(Button button, bool selected)
+    {
+        button.Background = selected ? new SolidColorBrush(_palette.SurfaceHover) : Brushes.Transparent;
+        button.Foreground = new SolidColorBrush(selected ? _palette.Text : _palette.Secondary);
+        button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
+    }
+
+    private void UpdateMeter()
+    {
+        double pct = Math.Clamp(_engine.AudioLevel / 0.1 * 100.0, 0, 100);
+        LevelBar.Value = pct;
+        LevelLabel.Text = $"{(int)pct}%";
+        LevelBar.Foreground = new SolidColorBrush(_engine.AudioLevel > _engine.Settings.AudioThreshold
+            ? _palette.Voice
+            : _palette.Secondary);
+    }
+
+    private void UpdateThresholdMarker()
+    {
+        if (MeterHost == null || ThresholdMarker == null || MeterHost.ActualWidth <= 2)
+            return;
+        double ratio = Math.Clamp(_engine.Settings.AudioThreshold / 0.1, 0, 1);
+        double left = Math.Max(0, Math.Min(MeterHost.ActualWidth - 2, ratio * (MeterHost.ActualWidth - 2)));
+        ThresholdMarker.Margin = new Thickness(left, 0, 0, 0);
+    }
+
+    private void OnMeterHostSizeChanged(object sender, SizeChangedEventArgs e) => UpdateThresholdMarker();
+
+    private void SelectTab(string tab)
+    {
+        _tab = tab;
+        ScriptPage.Visibility = tab == "script" ? Visibility.Visible : Visibility.Collapsed;
+        AppearancePage.Visibility = tab == "appearance" ? Visibility.Visible : Visibility.Collapsed;
+        LayoutPage.Visibility = tab == "layout" ? Visibility.Visible : Visibility.Collapsed;
+        BehaviorPage.Visibility = tab == "behavior" ? Visibility.Visible : Visibility.Collapsed;
+        VoicePage.Visibility = tab == "voice" ? Visibility.Visible : Visibility.Collapsed;
+        ShortcutsPage.Visibility = tab == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
+        RefreshTiles();
+        if (tab == "voice")
+            Dispatcher.BeginInvoke(UpdateThresholdMarker);
+    }
+
+    private void OnTabClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string tab })
+            SelectTab(tab);
+    }
+
+    private void OnScriptChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_loading || _highlighting)
+            return;
+        var text = GetEditorText();
+        ScriptPlaceholder.Visibility = string.IsNullOrEmpty(text) ? Visibility.Visible : Visibility.Collapsed;
+        HighlightCues();
+        _engine.SetScript(text);
+        RefreshWordCount();
+        RefreshSections();
+        RefreshScriptList();
+        _onChanged();
+    }
+
+    private string GetEditorText()
+    {
+        var range = new TextRange(ScriptEditor.Document.ContentStart, ScriptEditor.Document.ContentEnd);
+        return range.Text.Replace("\r\n", "\n").TrimEnd('\n');
+    }
+
+    private void SetEditorText(string text)
+    {
+        _highlighting = true;
+        ScriptEditor.Document.Blocks.Clear();
+        ScriptEditor.Document.Blocks.Add(new Paragraph(new Run(text ?? "")));
+        ScriptPlaceholder.Visibility = string.IsNullOrEmpty(text) ? Visibility.Visible : Visibility.Collapsed;
+        _highlighting = false;
+        HighlightCues();
+    }
+
+    private void HighlightCues()
+    {
+        _highlighting = true;
+        var full = new TextRange(ScriptEditor.Document.ContentStart, ScriptEditor.Document.ContentEnd);
+        full.ApplyPropertyValue(TextElement.FontStyleProperty, FontStyles.Normal);
+        full.ApplyPropertyValue(TextElement.BackgroundProperty, Brushes.Transparent);
+        full.ApplyPropertyValue(TextElement.ForegroundProperty, new SolidColorBrush(_palette.Text));
+
+        string text = full.Text;
+        foreach (Match match in CuePattern.Matches(text))
+        {
+            var start = GetPoint(ScriptEditor.Document.ContentStart, match.Index);
+            var end = GetPoint(ScriptEditor.Document.ContentStart, match.Index + match.Length);
+            if (start == null || end == null)
+                continue;
+            var range = new TextRange(start, end);
+            range.ApplyPropertyValue(TextElement.FontStyleProperty, FontStyles.Italic);
+            range.ApplyPropertyValue(TextElement.ForegroundProperty, new SolidColorBrush(_palette.Tertiary));
+            range.ApplyPropertyValue(TextElement.BackgroundProperty, new SolidColorBrush(_palette.AccentSoft));
+        }
+        _highlighting = false;
+    }
+
+    private static TextPointer? GetPoint(TextPointer start, int offset)
+    {
+        var pointer = start;
+        int remaining = offset;
+        while (pointer != null)
+        {
+            if (pointer.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.Text)
+            {
+                int run = pointer.GetTextRunLength(LogicalDirection.Forward);
+                if (run <= 0)
+                {
+                    pointer = pointer.GetNextContextPosition(LogicalDirection.Forward);
+                    continue;
+                }
+                if (remaining <= run)
+                    return pointer.GetPositionAtOffset(remaining);
+                remaining -= run;
+                pointer = pointer.GetPositionAtOffset(run);
+            }
+            else
+            {
+                pointer = pointer.GetNextContextPosition(LogicalDirection.Forward);
+            }
+        }
+        return start.DocumentEnd;
+    }
+
+    private void PersistLayout()
+    {
+        _engine.NotifyLayout();
+        _onChanged();
+        RefreshLabels();
+        RefreshTiles();
+        RefreshVisibility();
+    }
+
+    private void OnFontClick(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not Button { Tag: string design })
+            return;
+        _engine.Settings.FontDesign = design;
+        PersistLayout();
+    }
+
+    private void OnAlignClick(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not Button { Tag: string align })
+            return;
+        _engine.Settings.TextAlignment = align;
+        PersistLayout();
+    }
+
+    private void OnPosClick(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not Button { Tag: string pos })
+            return;
+        _engine.Settings.HorizontalAlignment = pos;
+        PersistLayout();
+    }
+
+    private void OnFontSize(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.FontSize = FontSizeSlider.Value;
+        PersistLayout();
+    }
+
+    private void OnLineSpacing(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.LineSpacing = LineSpacingSlider.Value;
+        PersistLayout();
+    }
+
+    private void OnThemeClick(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not Button { Tag: string theme })
+            return;
+        if (_engine.Settings.Theme == theme)
+            return;
+        _engine.Settings.Theme = theme;
+        ApplyChrome(theme == "light");
+        if (SystemParameters.ClientAreaAnimation)
+        {
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            PageHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0.88, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
+        }
+        PersistLayout();
+    }
+
+    private void ApplyChrome(bool light)
+    {
+        _palette = light ? ThemePalette.Light : ThemePalette.Dark;
+        SetBrush("WindowBrush", _palette.Window);
+        SetBrush("SidebarBrush", _palette.Sidebar);
+        SetBrush("CardBrush", _palette.Card);
+        SetBrush("SurfaceHoverBrush", _palette.SurfaceHover);
+        SetBrush("ElevatedBrush", _palette.Elevated);
+        SetBrush("InputBrush", _palette.Input);
+        SetBrush("TextBrush", _palette.Text);
+        SetBrush("SecondaryBrush", _palette.Secondary);
+        SetBrush("TertiaryBrush", _palette.Tertiary);
+        SetBrush("HairlineBrush", _palette.Hairline);
+        SetBrush("BorderControlBrush", _palette.BorderControl);
+        SetBrush("AccentBrush", _palette.Accent);
+        SetBrush("AccentSoftBrush", _palette.AccentSoft);
+        SetBrush("AccentOnSolidBrush", _palette.AccentOnSolid);
+        SetBrush("ControlBrush", _palette.Control);
+        SetBrush("TrackBrush", _palette.Track);
+        SetBrush("SwitchOffBrush", _palette.SwitchOff);
+        SetBrush("DoneBrush", _palette.Done);
+        SetBrush("DoneTextBrush", _palette.DoneText);
+        SetBrush("DangerBrush", _palette.Danger);
+        SetBrush("DangerSoftBrush", _palette.DangerSoft);
+        SetBrush("VoiceBrush", _palette.Voice);
+        Background = new SolidColorBrush(_palette.Window);
+        Foreground = new SolidColorBrush(_palette.Text);
+        ScriptEditor.Foreground = new SolidColorBrush(_palette.Text);
+        ScriptEditor.CaretBrush = new SolidColorBrush(_palette.Text);
+        HighlightCues();
+        PaintTheme(light);
+        RefreshTiles();
+        RefreshShortcutLabels();
+    }
+
+    private void SetBrush(string key, Color color)
+    {
+        Resources[key] = new SolidColorBrush(color);
+    }
+
+    private void PaintTheme(bool light)
+    {
+        ThemeDark.Background = light ? Brushes.Transparent : new SolidColorBrush(_palette.Card);
+        ThemeLight.Background = light ? new SolidColorBrush(_palette.Card) : Brushes.Transparent;
+        ThemeDark.Foreground = new SolidColorBrush(light ? _palette.Secondary : _palette.Text);
+        ThemeLight.Foreground = new SolidColorBrush(light ? _palette.Text : _palette.Secondary);
+        ThemeDark.BorderBrush = light ? Brushes.Transparent : new SolidColorBrush(_palette.Hairline);
+        ThemeLight.BorderBrush = light ? new SolidColorBrush(_palette.Hairline) : Brushes.Transparent;
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_capturingShortcut != null)
+        {
+            CaptureShortcut(e);
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            e.Handled = true;
+            Close();
+        }
+    }
+
+    private void OnCloseClick(object sender, RoutedEventArgs e) => OnDone(this, e);
+
+    private void AnimateOpen()
+    {
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            Shell.Opacity = 1;
+            ShellScale.ScaleX = 1;
+            ShellScale.ScaleY = 1;
+            return;
+        }
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease };
+        var grow = new DoubleAnimation(0.98, 1, TimeSpan.FromMilliseconds(200)) { EasingFunction = ease };
+        Shell.BeginAnimation(OpacityProperty, fade);
+        ShellScale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+        ShellScale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+    }
+
+    private void OnFadeToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _engine.Settings.EnableTopFade = TopFadeCheck.IsChecked == true;
+        _engine.Settings.EnableBottomFade = BottomFadeCheck.IsChecked == true;
+        PersistLayout();
+    }
+
+    private void OnTopFadeHeight(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.TopFadeHeight = TopFadeSlider.Value;
+        PersistLayout();
+    }
+
+    private void OnBottomFadeHeight(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.BottomFadeHeight = BottomFadeSlider.Value;
+        PersistLayout();
+    }
+
+    private void OnWidth(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.Width = WidthSlider.Value;
+        PersistLayout();
+    }
+
+    private void OnHeight(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.Height = HeightSlider.Value;
+        PersistLayout();
+    }
+
+    private void OnScreenChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || ScreenBox.SelectedIndex < 0) return;
+        _engine.Settings.SelectedScreenIndex = ScreenBox.SelectedIndex;
+        var displays = Win32.EnumerateDisplays();
+        if (ScreenBox.SelectedIndex >= 0 && ScreenBox.SelectedIndex < displays.Count)
+            _engine.Settings.SelectedScreenId = displays[ScreenBox.SelectedIndex].Id;
+        PersistLayout();
+    }
+
+    private void OnSpeed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.Speed = SpeedSlider.Value;
+        _engine.Notify();
+        _onChanged();
+        RefreshLabels();
+    }
+
+    private void RefreshSpeedChrome()
+    {
+        FooterSpeedLabel.Text = $"{(int)_engine.Settings.Speed} pt/s";
+        if (Math.Abs(SpeedSlider.Value - _engine.Settings.Speed) > 0.1)
+        {
+            _loading = true;
+            SpeedSlider.Value = _engine.Settings.Speed;
+            _loading = false;
+            SpeedValue.Text = $"{(int)_engine.Settings.Speed} pt/s";
+        }
+    }
+
+    private void OnSpeedDown(object sender, RoutedEventArgs e)
+    {
+        _engine.DecreaseSpeed();
+        _onChanged();
+        RefreshSpeedChrome();
+    }
+
+    private void OnSpeedUp(object sender, RoutedEventArgs e)
+    {
+        _engine.IncreaseSpeed();
+        _onChanged();
+        RefreshSpeedChrome();
+    }
+
+    private void OnBehaviorToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _engine.Settings.PauseOnHover = HoverPauseCheck.IsChecked == true;
+        _engine.Settings.ShowHoverControls = HoverControlsCheck.IsChecked == true;
+        _engine.Settings.ShowProgressBar = ProgressCheck.IsChecked == true;
+        _engine.Settings.HideFromScreenRecording = CaptureCheck.IsChecked == true;
+        PersistLayout();
+        ApplyCaptureAffinity();
+    }
+
+    private void OnVoiceToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        bool want = VoiceCheck.IsChecked == true;
+        _setVoice(want);
+        _loading = true;
+        VoiceCheck.IsChecked = _engine.Settings.VoiceActivation;
+        _loading = false;
+        RefreshVisibility();
+        PlayButton.IsEnabled = !_engine.Settings.VoiceActivation;
+        _onChanged();
+    }
+
+    private void OnThreshold(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.AudioThreshold = ThresholdSlider.Value;
+        _engine.Notify();
+        _onChanged();
+        RefreshLabels();
+    }
+
+    private void OnShortcutsToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _engine.Settings.EnableGlobalKeyboardShortcuts = ShortcutsCheck.IsChecked == true;
+        _setShortcuts(_engine.Settings.EnableGlobalKeyboardShortcuts);
+        RefreshVisibility();
+        RefreshLabels();
+        _onChanged();
+    }
+
+    private void OnIncrement(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.SpeedIncrement = IncrementSlider.Value;
+        _onChanged();
+        RefreshLabels();
+    }
+
+    private void OnScrollAmount(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        _engine.Settings.ManualScrollAmount = ScrollAmountSlider.Value;
+        _onChanged();
+        RefreshLabels();
+    }
+
+    private void OnPlay(object sender, RoutedEventArgs e) => _engine.TogglePlay(fromKeyboard: false);
+
+    private void OnReset(object sender, RoutedEventArgs e)
+    {
+        if (ConfirmWindow.Ask(this, "Reset position", "This stops playback and returns the script to the beginning.", "Reset", _engine.Settings.Theme == "light"))
+            _engine.Reset();
+    }
+
+    private void OnShowHide(object sender, RoutedEventArgs e) => _engine.ToggleVisible(animate: true);
+
+    private void OnDone(object sender, RoutedEventArgs e)
+    {
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            Close();
+            return;
+        }
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var fade = new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(130)) { EasingFunction = ease };
+        fade.Completed += (_, _) => Close();
+        Shell.BeginAnimation(OpacityProperty, fade);
+    }
+
+    private void OnOpenMicSettings(object sender, RoutedEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo("ms-settings:privacy-microphone") { UseShellExecute = true });
+    }
+
+    private void RefreshScriptList()
+    {
+        _engine.Settings.EnsureLibrary();
+        string keep = _engine.Settings.ActiveScriptId;
+        ScriptList.Items.Clear();
+        foreach (var script in _engine.Settings.Scripts)
+        {
+            if (_scriptFilter.Length > 0 &&
+                script.Name.IndexOf(_scriptFilter, StringComparison.OrdinalIgnoreCase) < 0 &&
+                script.Body.IndexOf(_scriptFilter, StringComparison.OrdinalIgnoreCase) < 0)
+                continue;
+            var item = new ListBoxItem { Content = script.Name, Tag = script.Id };
+            ScriptList.Items.Add(item);
+            if (script.Id == keep)
+                ScriptList.SelectedItem = item;
+        }
+    }
+
+    private void RefreshWordCount()
+    {
+        int words = ScriptSections.WordCount(_engine.Settings.Script);
+        WordCountLabel.Text = words + " words · " + ScriptSections.ReadTimeLabel(words);
+    }
+
+    private void RefreshSections()
+    {
+        SectionJumpList.Children.Clear();
+        var sections = ScriptSections.Parse(_engine.Settings.Script);
+        if (sections.Count == 0)
+        {
+            SectionJumpScroll.Visibility = Visibility.Collapsed;
+            return;
+        }
+        SectionJumpScroll.Visibility = Visibility.Visible;
+        SectionJumpList.Children.Add(new TextBlock
+        {
+            Text = "Jump to a section",
+            FontSize = 11.5,
+            FontWeight = FontWeights.Medium,
+            Foreground = new SolidColorBrush(_palette.Secondary),
+            Margin = new Thickness(0, 0, 0, 6)
+        });
+        var row = new WrapPanel();
+        foreach (var section in sections)
+        {
+            var captured = section;
+            var button = new Button
+            {
+                Content = captured.Title,
+                Style = (Style)FindResource("FooterButton"),
+                Margin = new Thickness(0, 0, 6, 4)
+            };
+            button.Click += (_, _) =>
+            {
+                _engine.JumpTo(NotchPrompter.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, captured.StartIndex));
+            };
+            row.Children.Add(button);
+        }
+        SectionJumpList.Children.Add(row);
+    }
+
+    private void FillMics()
+    {
+        MicBox.Items.Clear();
+        MicBox.Items.Add(new ComboBoxItem { Content = "Default microphone", Tag = "" });
+        foreach (var input in AudioDevices.ListInputs())
+            MicBox.Items.Add(new ComboBoxItem { Content = input.Name, Tag = input.Id });
+        string want = _engine.Settings.MicrophoneId ?? "";
+        int index = 0;
+        for (int i = 0; i < MicBox.Items.Count; i++)
+        {
+            if (MicBox.Items[i] is ComboBoxItem item && (item.Tag as string) == want)
+                index = i;
+        }
+        MicBox.SelectedIndex = index;
+        _engine.ActiveInputName = AudioDevices.NameFor(_engine.Settings.MicrophoneId);
+    }
+
+    private void RefreshShortcutLabels()
+    {
+        var map = _engine.Settings.Shortcuts;
+        PaintShortcutButton(ShortcutPlayBtn, ShortcutPlayLabel, "play", map.Play.Display());
+        PaintShortcutButton(ShortcutHideBtn, ShortcutHideLabel, "hide", map.Hide.Display());
+        PaintShortcutButton(ShortcutSlowerBtn, ShortcutSlowerLabel, "slower", map.Slower.Display());
+        PaintShortcutButton(ShortcutFasterBtn, ShortcutFasterLabel, "faster", map.Faster.Display());
+        PaintShortcutButton(ShortcutUpBtn, ShortcutUpLabel, "up", map.Up.Display());
+        PaintShortcutButton(ShortcutDownBtn, ShortcutDownLabel, "down", map.Down.Display());
+        PaintShortcutButton(ShortcutNextBtn, ShortcutNextLabel, "next", map.NextSection.Display());
+        PaintShortcutButton(ShortcutPreviousBtn, ShortcutPreviousLabel, "previous", map.PreviousSection.Display());
+        ShortcutCaptureHint.Text = _capturingShortcut == null ? "" : "Press the new shortcut. Escape cancels.";
+    }
+
+    private void PaintShortcutButton(Button button, TextBlock label, string action, string text)
+    {
+        bool active = _capturingShortcut == action;
+        label.Text = active ? "Press keys…" : text;
+        button.Background = new SolidColorBrush(active ? _palette.AccentSoft : _palette.Input);
+        button.BorderBrush = new SolidColorBrush(active ? _palette.Accent : _palette.BorderControl);
+        button.Foreground = new SolidColorBrush(active ? _palette.Accent : _palette.Text);
+    }
+
+    private void OnScriptSearch(object sender, TextChangedEventArgs e)
+    {
+        _scriptFilter = ScriptSearch.Text.Trim();
+        ScriptSearchPlaceholder.Visibility = string.IsNullOrEmpty(ScriptSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
+        RefreshScriptList();
+    }
+
+    private void OnScriptSelected(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || ScriptList.SelectedItem is not ListBoxItem { Tag: string id })
+            return;
+        if (id == _engine.Settings.ActiveScriptId)
+            return;
+        _engine.SelectScript(id);
+        _loading = true;
+        SetEditorText(_engine.Settings.Script);
+        _loading = false;
+        RefreshWordCount();
+        RefreshSections();
+        _onChanged();
+    }
+
+    private void OnNewScript(object sender, RoutedEventArgs e)
+    {
+        var script = new ScriptDoc { Name = "Untitled", Body = "" };
+        _engine.Settings.Scripts.Add(script);
+        _engine.SelectScript(script.Id);
+        _loading = true;
+        SetEditorText("");
+        _loading = false;
+        RefreshScriptList();
+        RefreshWordCount();
+        RefreshSections();
+        PersistLayout();
+    }
+
+    private void OnRenameScript(object sender, RoutedEventArgs e)
+    {
+        var current = _engine.Settings.ActiveScript();
+        string? name = ConfirmWindow.AskName(this, "Rename script", "Choose a name for this script.", current.Name, _engine.Settings.Theme == "light");
+        if (name == null)
+            return;
+        current.Name = name;
+        RefreshScriptList();
+        PersistLayout();
+    }
+
+    private void OnDeleteScript(object sender, RoutedEventArgs e)
+    {
+        if (_engine.Settings.Scripts.Count <= 1)
+        {
+            ConfirmWindow.Ask(this, "Keep one script", "The library needs at least one script.", "OK", _engine.Settings.Theme == "light");
+            return;
+        }
+
+        var current = _engine.Settings.ActiveScript();
+        if (!ConfirmWindow.Ask(this, "Delete script", "Delete \"" + current.Name + "\"? This cannot be undone.", "Delete", _engine.Settings.Theme == "light"))
+            return;
+        _engine.Settings.Scripts.Remove(current);
+        _engine.Settings.ActiveScriptId = _engine.Settings.Scripts[0].Id;
+        _engine.JumpTo(0);
+        _engine.NotifyLayout();
+        _loading = true;
+        SetEditorText(_engine.Settings.Script);
+        _loading = false;
+        RefreshScriptList();
+        RefreshWordCount();
+        RefreshSections();
+        PersistLayout();
+    }
+
+    private void OnImportScript(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Filter = "Scripts|*.txt;*.md;*.markdown;*.docx|Text|*.txt|Markdown|*.md;*.markdown|Word|*.docx",
+            Title = "Import script"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+        try
+        {
+            string body = ScriptFiles.Read(dialog.FileName);
+            var script = new ScriptDoc { Name = ScriptFiles.NameFromPath(dialog.FileName), Body = body };
+            _engine.Settings.Scripts.Add(script);
+            _engine.SelectScript(script.Id);
+            _loading = true;
+            SetEditorText(body);
+            _loading = false;
+            RefreshScriptList();
+            RefreshWordCount();
+            RefreshSections();
+            PersistLayout();
+        }
+        catch (Exception ex)
+        {
+            ConfirmWindow.Ask(this, "Import failed", ex.Message, "OK", _engine.Settings.Theme == "light");
+        }
+    }
+
+    private void OnExportScript(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Filter = "Text|*.txt",
+            FileName = _engine.Settings.ActiveScript().Name + ".txt",
+            Title = "Export script"
+        };
+        if (dialog.ShowDialog(this) != true)
+            return;
+        ScriptFiles.WriteText(dialog.FileName, _engine.Settings.Script);
+    }
+
+    private void OnColorClick(object sender, RoutedEventArgs e)
+    {
+        if (_loading || sender is not Button { Tag: string color })
+            return;
+        _engine.Settings.TextColor = color;
+        PersistLayout();
+    }
+
+    private void OnFloatToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _engine.Settings.PlacementMode = FloatCheck.IsChecked == true ? "floating" : "docked";
+        PersistLayout();
+    }
+
+    private void OnCountdownToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _engine.Settings.CountdownSeconds = CountdownCheck.IsChecked == true ? Math.Max(1, (int)CountdownSlider.Value) : 0;
+        PersistLayout();
+    }
+
+    private void OnCountdownSeconds(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading) return;
+        if (CountdownCheck.IsChecked == true)
+            _engine.Settings.CountdownSeconds = (int)CountdownSlider.Value;
+        PersistLayout();
+    }
+
+    private void OnMicChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || MicBox.SelectedItem is not ComboBoxItem item)
+            return;
+        _engine.Settings.MicrophoneId = item.Tag as string ?? "";
+        _engine.ActiveInputName = AudioDevices.NameFor(_engine.Settings.MicrophoneId);
+        if (_engine.Settings.VoiceActivation)
+            _setVoice(true);
+        _onChanged();
+    }
+
+    private void OnShortcutClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string action })
+            return;
+        _capturingShortcut = action;
+        RefreshShortcutLabels();
+    }
+
+    private void CaptureShortcut(KeyEventArgs e)
+    {
+        e.Handled = true;
+        if (e.Key == Key.Escape)
+        {
+            _capturingShortcut = null;
+            RefreshShortcutLabels();
+            return;
+        }
+
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt or Key.LWin or Key.RWin)
+            return;
+
+        string? name = HotkeyHost.KeyName(key);
+        if (name == null || _capturingShortcut == null)
+            return;
+
+        var chord = new ShortcutChord
+        {
+            Control = Keyboard.Modifiers.HasFlag(ModifierKeys.Control),
+            Shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift),
+            Alt = Keyboard.Modifiers.HasFlag(ModifierKeys.Alt),
+            Win = Keyboard.Modifiers.HasFlag(ModifierKeys.Windows),
+            Key = name
+        };
+        if (!chord.Control && !chord.Shift && !chord.Alt && !chord.Win)
+            return;
+
+        foreach (var pair in _engine.Settings.Shortcuts.All())
+        {
+            if (pair.Action != _capturingShortcut && pair.Chord.SameAs(chord))
+            {
+                ShortcutCaptureHint.Text = "That shortcut is already used.";
+                return;
+            }
+        }
+
+        _engine.Settings.Shortcuts[_capturingShortcut] = chord;
+        _capturingShortcut = null;
+        if (_engine.Settings.EnableGlobalKeyboardShortcuts)
+            _setShortcuts(true);
+        RefreshShortcutLabels();
+        RefreshLabels();
+        _onChanged();
+    }
+}
