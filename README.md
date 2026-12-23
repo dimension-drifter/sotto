@@ -59,7 +59,7 @@ dotnet publish Sotto.csproj -c Release -r win-x64 --self-contained true -p:Publi
 ## Features
 
 - [x] **Docked or floating overlay.** Dock to the top-left, center, or right of any monitor, or switch to floating mode to drag and resize freely.
-- [x] **Voice-activated scrolling.** Uses Windows WASAPI shared-mode audio capture to scroll while you speak and ease to a stop when you pause. A quiet rim lights the overlay while the microphone hears speech.
+- [x] **Voice-activated scrolling.** Uses Windows WASAPI shared-mode audio capture to scroll while you speak and ease to a stop when you pause. A tally lamp on the reading edge lights while the microphone hears speech.
 - [x] **Cue picker.** Split a script with `#` headings or `---` dividers, then jump to a numbered cue from Settings or the overlay. Playback continues from that cue.
 - [x] **Smart paste (Markdown and JSON).** Paste Markdown or JSON into the script editor to turn headings into `#` section markers and extract readable script text. Plain text paste stays unchanged.
 - [x] **Script library.** Manage multiple scripts, search titles and bodies, drop a file onto Settings to import it, and import or export `.txt`, `.md`, `.docx`, `.rtf`, `.html`, or `.pdf` files.

@@ -44,3 +44,5 @@ Press scale is 0.97. Frequent actions, including tab switches and ComboBox open,
 - Tray and global hotkeys keep their existing Win32 paths.
 - Confirm dialogs stay non-layered so `SetWindowDisplayAffinity` can apply.
 - Voice scroll math is out of scope for visual work.
+- Overlay reading uses the full window height. Hover controls overlay the reading area and do not reserve a strip.
+- Cue picker opens below the reading area so the script stays visible.

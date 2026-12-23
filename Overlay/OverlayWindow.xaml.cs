@@ -35,6 +35,7 @@ public partial class OverlayWindow : Window
     private int _dragStartX, _dragStartY, _dragOriginX, _dragOriginY, _dragOriginW, _dragOriginH;
     private string _resizeEdge = "";
     private bool _sectionsOpen;
+    private double _cueExtra;
     private bool _stayOnTop = true;
     private CaptureStatus _captureStatus;
     private string _lastTheme = "";
@@ -213,11 +214,16 @@ public partial class OverlayWindow : Window
         ApplyFocalMask();
 
         Width = _engine.Settings.Width;
-        Height = _engine.Settings.Height;
+        if (_sectionsOpen)
+        {
+            CueHost.Visibility = Visibility.Visible;
+            _cueExtra = MeasureCueExtra();
+        }
+        Height = OverlayHeightDip();
         bool hoverChrome = _engine.Settings.ShowHoverControls;
-        HoverRow.Height = hoverChrome ? new GridLength(42) : new GridLength(0);
         HoverHost.Visibility = hoverChrome ? Visibility.Visible : Visibility.Collapsed;
-        HoverHost.Background = new SolidColorBrush(background);
+        HoverHost.Background = Brushes.Transparent;
+        CueHost.Background = new SolidColorBrush(background);
         ScriptBlock.Width = Math.Max(40, _engine.Settings.Width);
         ScriptLayout.Fill(ScriptBlock, _engine.Settings, new SolidColorBrush(text));
         ScriptBlock.Measure(new Size(ScriptBlock.Width, double.PositiveInfinity));
@@ -225,8 +231,6 @@ public partial class OverlayWindow : Window
 
         ApplyFade(TopFade, _engine.Settings.EnableTopFade, _engine.Settings.TopFadeHeight, palette.OverlayTop, true);
         ApplyFade(BottomFade, _engine.Settings.EnableBottomFade, _engine.Settings.BottomFadeHeight, background, false);
-        SpeakGlow.BorderBrush = new SolidColorBrush(Color.FromArgb(90, palette.Voice.R, palette.Voice.G, palette.Voice.B));
-        SpeakGlowInner.BorderBrush = new SolidColorBrush(Color.FromArgb(160, palette.Voice.R, palette.Voice.G, palette.Voice.B));
         CueCountLabel.Foreground = new SolidColorBrush(palette.Secondary);
         if (themeChanged)
             AnimateRestyle();
@@ -239,8 +243,8 @@ public partial class OverlayWindow : Window
         _eyelineVoiceBrush = new SolidColorBrush(palette.Voice);
         _lastGlyphKey = "";
         EyelineTick.Background = _eyelineAccentBrush;
-        VoiceCueDot.Fill = new SolidColorBrush(palette.Voice);
-        VoiceCueRing.Fill = new SolidColorBrush(palette.Voice);
+        TallyLamp.Fill = new SolidColorBrush(palette.SwitchOff);
+        TallyStem.Fill = new SolidColorBrush(palette.Voice);
         CountdownRing.BorderBrush = new LinearGradientBrush(palette.AccentEnd, palette.Accent, new Point(0, 0), new Point(1, 1));
         CountdownLabel.Foreground = new SolidColorBrush(palette.Text);
         CountdownPill.Background = new SolidColorBrush(Color.FromArgb(242, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
@@ -254,6 +258,7 @@ public partial class OverlayWindow : Window
         SilenceText.Foreground = new SolidColorBrush(palette.Secondary);
         SectionPanel.Background = new SolidColorBrush(Color.FromArgb(244, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
         SectionPanel.BorderBrush = new SolidColorBrush(palette.BorderControl);
+        CueHost.BorderBrush = new SolidColorBrush(palette.Hairline);
         ApplyOverlayTips();
 
         ScrollShift.Y = -_engine.Offset;
@@ -331,44 +336,37 @@ public partial class OverlayWindow : Window
         if (!_engine.Settings.VoiceActivation)
         {
             VoiceCue.Visibility = Visibility.Collapsed;
-            SpeakGlow.Opacity = 0;
-            SpeakGlowInner.Opacity = 0;
+            TallyStem.Height = 0;
+            TallyStem.Opacity = 0;
             return;
         }
 
         VoiceCue.Visibility = Visibility.Visible;
+        var palette = _engine.Settings.Theme == "light" ? ThemePalette.Light : ThemePalette.Dark;
         double factor = _engine.VoiceScrollFactor;
         bool speaking = _engine.IsVoiceSpeaking;
-        double threshold = Math.Max(0.002, _engine.Settings.AudioThreshold);
-        double energy = Math.Clamp((_engine.AudioLevel - threshold * 0.5) / (threshold * 3.0), 0, 1);
+        bool live = speaking || factor > 0.05;
 
-        if (speaking || factor > 0.05)
+        if (live)
         {
-            double strength = Math.Max(factor, speaking ? 0.65 : 0);
-            VoiceCueDot.Opacity = 0.26 + 0.68 * strength;
-            VoiceCueRing.Opacity = 0.24 * strength * (0.45 + 0.55 * energy);
-            double scale = 0.72 + 0.40 * (0.35 * strength + 0.65 * energy);
-            VoiceCueRingScale.ScaleX = scale;
-            VoiceCueRingScale.ScaleY = scale;
+            TallyLamp.Fill = new SolidColorBrush(palette.Voice);
             if (_engine.Settings.ShowSpeakingGlow)
             {
-                SpeakGlow.Opacity = 0.34 + 0.38 * strength * (0.55 + 0.45 * energy);
-                SpeakGlowInner.Opacity = 0.42 + 0.40 * strength;
+                double stem = 4 + 18 * Math.Max(factor, speaking ? 0.55 : 0);
+                TallyStem.Height = stem;
+                TallyStem.Opacity = 0.55 + 0.45 * Math.Max(factor, 0.55);
             }
             else
             {
-                SpeakGlow.Opacity = 0;
-                SpeakGlowInner.Opacity = 0;
+                TallyStem.Height = 0;
+                TallyStem.Opacity = 0;
             }
         }
         else
         {
-            VoiceCueDot.Opacity = 0.24;
-            VoiceCueRing.Opacity = 0;
-            VoiceCueRingScale.ScaleX = 0.7;
-            VoiceCueRingScale.ScaleY = 0.7;
-            SpeakGlow.Opacity = 0;
-            SpeakGlowInner.Opacity = 0;
+            TallyLamp.Fill = new SolidColorBrush(palette.SwitchOff);
+            TallyStem.Height = 0;
+            TallyStem.Opacity = 0;
         }
     }
 
@@ -453,6 +451,7 @@ public partial class OverlayWindow : Window
         _hoverShown = show;
         if (show)
         {
+            HoverHost.IsHitTestVisible = true;
             HoverBar.Visibility = Visibility.Visible;
             FadeScrollbar(true);
             AnimateHover(true);
@@ -461,7 +460,11 @@ public partial class OverlayWindow : Window
         {
             CloseSections(animate: false);
             FadeScrollbar(false);
-            AnimateHover(false, () => HoverBar.Visibility = Visibility.Collapsed);
+            AnimateHover(false, () =>
+            {
+                HoverBar.Visibility = Visibility.Collapsed;
+                HoverHost.IsHitTestVisible = false;
+            });
         }
     }
 
@@ -596,12 +599,14 @@ public partial class OverlayWindow : Window
             SectionScale.ScaleX = 1;
             SectionScale.ScaleY = 1;
             SectionShift.Y = 0;
-            SectionPanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+            SectionPanel.Visibility = Visibility.Visible;
+            CueHost.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
             return;
         }
 
         if (open)
         {
+            CueHost.Visibility = Visibility.Visible;
             SectionPanel.Visibility = Visibility.Visible;
             var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
             var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.30 };
@@ -617,23 +622,31 @@ public partial class OverlayWindow : Window
             fade.Completed += (_, _) =>
             {
                 if (!_sectionsOpen)
+                {
                     SectionPanel.Visibility = Visibility.Collapsed;
+                    CueHost.Visibility = Visibility.Collapsed;
+                }
             };
             SectionPanel.BeginAnimation(OpacityProperty, fade);
             SectionScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.95, TimeSpan.FromMilliseconds(105)) { EasingFunction = exitEase });
             SectionScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.95, TimeSpan.FromMilliseconds(105)) { EasingFunction = exitEase });
-            SectionShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(5, TimeSpan.FromMilliseconds(105)) { EasingFunction = exitEase });
+            SectionShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(-5, TimeSpan.FromMilliseconds(105)) { EasingFunction = exitEase });
         }
     }
 
     private void CloseSections(bool animate)
     {
+        bool wasOpen = _sectionsOpen || CueHost.Visibility == Visibility.Visible;
         _sectionsOpen = false;
         UpdateSectionHighlight();
-        if (animate && SectionPanel.Visibility == Visibility.Visible)
+        if (animate && CueHost.Visibility == Visibility.Visible)
             AnimateSectionPanel(false);
-        else
-            SectionPanel.Visibility = Visibility.Collapsed;
+        SectionPanel.BeginAnimation(OpacityProperty, null);
+        SectionPanel.Opacity = 0;
+        SectionPanel.Visibility = Visibility.Collapsed;
+        CueHost.Visibility = Visibility.Collapsed;
+        if (wasOpen)
+            ResizeForCues();
     }
 
     private void OnWheel(object sender, MouseWheelEventArgs e)
@@ -728,13 +741,40 @@ public partial class OverlayWindow : Window
             };
             SectionList.Children.Add(button);
         }
+        CueHost.Visibility = Visibility.Visible;
+        SectionPanel.Visibility = Visibility.Visible;
+        CueHost.UpdateLayout();
+        _cueExtra = MeasureCueExtra();
+        ResizeForCues();
         AnimateSectionPanel(true);
+    }
+
+    private double OverlayHeightDip() =>
+        _engine.Settings.Height + (_sectionsOpen ? _cueExtra : 0);
+
+    private double MeasureCueExtra()
+    {
+        CueHost.Measure(new Size(Math.Max(40, Width), double.PositiveInfinity));
+        return Math.Max(0, CueHost.DesiredSize.Height);
+    }
+
+    private void ResizeForCues()
+    {
+        if (!_sectionsOpen)
+            _cueExtra = 0;
+        Height = OverlayHeightDip();
+        if (_hwnd != IntPtr.Zero && _engine.IsVisible)
+            Place(false);
+        else
+            ShapeWindow();
     }
 
     private void OnDragStart(object sender, MouseButtonEventArgs e)
     {
         if (!_engine.Settings.Floating || IsInsideButton(e.OriginalSource as DependencyObject))
             return;
+        if (_sectionsOpen)
+            CloseSections(animate: false);
         GetWindowRect(out var rect);
         Win32.GetCursorPos(out var pt);
         _dragStartX = pt.X;
@@ -948,7 +988,7 @@ public partial class OverlayWindow : Window
         if (dpi == 0) dpi = 96;
         double scale = dpi / 96.0;
         w = Math.Max(1, (int)Math.Round(_engine.Settings.Width * scale));
-        h = Math.Max(1, (int)Math.Round(_engine.Settings.Height * scale));
+        h = Math.Max(1, (int)Math.Round(OverlayHeightDip() * scale));
 
         if (_engine.Settings.Floating)
         {

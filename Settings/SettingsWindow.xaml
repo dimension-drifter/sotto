@@ -565,8 +565,8 @@
                                             <DockPanel Margin="0,14,0,0">
                                                 <controls:ToggleSwitch x:Name="GlowCheck" DockPanel.Dock="Right" Checked="OnGlowToggle" Unchecked="OnGlowToggle" />
                                                 <StackPanel>
-                                                    <TextBlock Text="Speaking glow" FontSize="13" Foreground="{DynamicResource Text.Primary}" />
-                                                    <TextBlock Style="{StaticResource HelpText}" Text="A quiet rim lights the overlay while the microphone hears speech." />
+                                                    <TextBlock Text="Speaking tally" FontSize="13" Foreground="{DynamicResource Text.Primary}" />
+                                                    <TextBlock Style="{StaticResource HelpText}" Text="A tally lamp on the reading edge lights while the microphone hears speech." />
                                                 </StackPanel>
                                             </DockPanel>
                                         </StackPanel>
