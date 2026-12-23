@@ -48,7 +48,7 @@ public sealed class AppSettings
     public double BottomFadeHeight { get; set; } = 40;
     public bool ShowHoverControls { get; set; } = true;
     public bool HideFromScreenRecording { get; set; } = true;
-    public string Theme { get; set; } = "dark";
+    public string Theme { get; set; } = "light";
     public string HorizontalAlignment { get; set; } = "center";
     public string SelectedScreenId { get; set; } = "";
     public string TextAlignment { get; set; } = "center";

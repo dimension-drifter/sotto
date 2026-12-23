@@ -38,7 +38,7 @@ public sealed class SegmentedControl : Control
     public SegmentedControl()
     {
         Focusable = false;
-        _spring = new SpringAnimator(x => _pillShift.X = x, 460, 34);
+        _spring = new SpringAnimator(x => _pillShift.X = x, 480, 35);
         _track.CornerRadius = new CornerRadius(8);
         _track.Padding = new Thickness(3);
         _track.SetResourceReference(Border.BackgroundProperty, "Surface.Track");

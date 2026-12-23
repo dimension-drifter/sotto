@@ -1,49 +1,57 @@
 # Sotto interface system
 
-Warm graphite studio chrome for Settings, overlay, and dialogs. Palette stays `#111110` / `#161614` / `#E04F33`.
+Warm Editorial Paper studio and a smoked HUD. Paper is the default. Studio.Dark is warm ink.
 
 ## Direction
 
-Dense desktop tool. Hairline borders, matte surfaces, one tally accent. No default Windows popups.
+Personality: Warmth and Approachability, held to a writing desk.
+Foundation: warm paper and linen.
+Depth: hairline borders. No nested cards. No drop shadows on the canvas.
 
 ## Tokens
 
-Spacing: 4, 8, 12, 16.
+Spacing: 4, 8, 12, 16, 24.
 
-Radius: inner 6, outer 10. Popup outer 8 with 4 padding and 4 item radius.
+Radius: inner 6, control 8, popover 12, dock 16. Outer radius equals inner radius plus padding.
 
-Surfaces, low to high: Base `#111110`, Canvas `#161614`, Card `#1C1C1A`, Control `#262623`, Track `#121210`.
+Hairline opacity: 14 percent ink on paper, 16 percent cream on warm ink.
 
-Borders: hairline `#14FFFFFF`, strong `#24FFFFFF`, specular top `#1CFFFFFF` fading out.
+Type:
+- EB Garamond for the Sotto wordmark and the script title.
+- Figtree for studio chrome, labels, and controls.
+- JetBrains Mono for tabular metadata, speed, word count, and shortcut keycaps.
+- Overlay script still follows the saved `fontDesign` setting.
 
-Type: Segoe UI Variable Text. Display titles use Segoe UI Variable Display. Numerals are tabular.
+Packaged fonts live in `Assets/Fonts/` as Resource items. FontFamily uses `pack://application:,,,/` plus `./Assets/Fonts/#Family Name`.
 
 ## Height tiers
 
-- Icon: 28. Ghost icon buttons, color swatches, footer stepper glyphs, overlay hover icons.
-- Control: 32. Search, ComboBox, tactile buttons, keycaps, caption close, new-script button, dialog buttons, dialog input, footer speed track.
-- Nav: 34. Sidebar tab rows.
-
-Do not mix 30 into these tiers.
+- Compact: 28. Icon buttons, rail row actions, HUD hover icons.
+- Primary: 34. Play, dock actions, dialog confirm.
+- Do not mix 30 or 32 into these tiers.
 
 ## Patterns
 
-Settings tabs share the same page padding 18,16, section hairline, and 32 control height.
+Buttons use 28 or 34 height, padding from the spacing scale, and press scale 0.97.
 
-ComboBox dropdown, ContextMenu, ToolTip, and ConfirmWindow use Card fill, 1px hairline, and a specular top edge.
+Popovers: Style 320 by 420, Position 300 by 360, Voice and More 340 by 480. Fill is linen. One hairline. No nested bordered cards.
 
-Scrollbars are 5px overlay thumbs. Idle opacity is 0. Hover raises opacity to 1.
+Scrollbars are 5 px overlay thumbs. Idle opacity is low. Hover raises opacity. No default Aero2 or white scrollbars.
 
-Keyboard focus uses a 2px tally FocusVisualStyle. Text fields and the script editor suppress the dotted adorner and use a tally border or caret instead.
+Keyboard focus uses a 2 px warm accent FocusVisualStyle. Text fields suppress the dotted adorner.
 
-Press scale is 0.97. Frequent actions, including tab switches and ComboBox open, run at 0ms. Other UI motion stays at or under 200ms. Hotkeys stay instant.
+## Ban list
+
+- No 6-tab settings sidebar.
+- No default Aero2 or white scrollbars.
+- No nested bordered cards.
+- No `#3B82F6` outlines, neon glows, or pure-white Done buttons on dark surfaces.
+- No toast overlapping teleprompter text.
 
 ## Decisions
 
 - Overlay never sets `AllowsTransparency=True`. Capture hiding depends on a non-layered window.
+- HUD morph stays inside the existing client area.
 - Tray and global hotkeys keep their existing Win32 paths.
-- Confirm dialogs stay non-layered so `SetWindowDisplayAffinity` can apply.
 - Voice scroll math is out of scope for visual work.
-- Overlay reading uses the full window height, with a few pixels under the last line so the letters stay whole. Hover controls open in a row below the reading area and collapse when the pointer leaves.
-- Cue picker opens below the reading area so the script stays visible. Hover controls hide while cues are open.
-- Speaking motion is a 3 px tally rule above the first script line. It opens from the center while the microphone hears speech.
+- Studio.Dark is a warm-ink toggle. First paint is Warm Editorial Paper.

@@ -14,10 +14,11 @@ internal static class ScriptLayout
 
     public static FontFamily ResolveFont(string design) => design switch
     {
-        "serif" => new FontFamily("Sitka Text, Georgia"),
+        "serif" => new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#EB Garamond"),
+
         "rounded" => new FontFamily(new Uri("pack://application:,,,/"), "./Fonts/#Nunito"),
-        "monospaced" => new FontFamily("Cascadia Mono, Cascadia Code, Consolas"),
-        _ => new FontFamily("Segoe UI Variable Text, Aptos, Segoe UI")
+        "monospaced" => new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#JetBrains Mono"),
+        _ => new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Figtree")
     };
 
     public static TextAlignment ResolveAlign(string align) => align switch
@@ -37,7 +38,7 @@ internal static class ScriptLayout
             "cyan" => Color.FromRgb(103, 208, 229),
             "yellow" => Color.FromRgb(242, 206, 91),
             "magenta" => Color.FromRgb(232, 130, 200),
-            _ => settings.Theme == "light" ? Color.FromRgb(28, 27, 24) : Color.FromRgb(242, 241, 236)
+            _ => Color.FromRgb(243, 235, 221)
         };
     }
 

@@ -2,79 +2,130 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
-    <Color x:Key="Surface.Base.Color">#111110</Color>
-    <Color x:Key="Surface.Canvas.Color">#161614</Color>
-    <Color x:Key="Surface.Card.Color">#1C1C1A</Color>
-    <Color x:Key="Surface.Control.Color">#262623</Color>
-    <Color x:Key="Surface.Track.Color">#121210</Color>
-    <Color x:Key="Border.Hairline.Color">#14FFFFFF</Color>
-    <Color x:Key="Border.Strong.Color">#24FFFFFF</Color>
-    <Color x:Key="Text.Primary.Color">#F2F1EC</Color>
-    <Color x:Key="Text.Secondary.Color">#9D9B93</Color>
-    <Color x:Key="Text.Muted.Color">#6B6962</Color>
-    <Color x:Key="Accent.Tally.Color">#E04F33</Color>
-    <Color x:Key="Accent.TallyWash.Color">#22E04F33</Color>
-    <Color x:Key="Semantic.Danger.Color">#E04F33</Color>
-    <Color x:Key="Semantic.DangerWash.Color">#22E04F33</Color>
+    <FontFamily x:Key="Font.Display">pack://application:,,,/./Assets/Fonts/#EB Garamond</FontFamily>
+    <FontFamily x:Key="Font.Ui">pack://application:,,,/./Assets/Fonts/#Figtree</FontFamily>
+    <FontFamily x:Key="Font.Mono">pack://application:,,,/./Assets/Fonts/#JetBrains Mono</FontFamily>
+    <FontFamily x:Key="Font.Rounded">pack://application:,,,/./Fonts/#Nunito</FontFamily>
 
-    <SolidColorBrush x:Key="Surface.Base" Color="{StaticResource Surface.Base.Color}" />
-    <SolidColorBrush x:Key="Surface.Canvas" Color="{StaticResource Surface.Canvas.Color}" />
-    <SolidColorBrush x:Key="Surface.Card" Color="{StaticResource Surface.Card.Color}" />
-    <SolidColorBrush x:Key="Surface.Control" Color="{StaticResource Surface.Control.Color}" />
-    <SolidColorBrush x:Key="Surface.Track" Color="{StaticResource Surface.Track.Color}" />
-    <SolidColorBrush x:Key="Border.Hairline" Color="{StaticResource Border.Hairline.Color}" />
-    <SolidColorBrush x:Key="Border.Strong" Color="{StaticResource Border.Strong.Color}" />
-    <SolidColorBrush x:Key="Text.Primary" Color="{StaticResource Text.Primary.Color}" />
-    <SolidColorBrush x:Key="Text.Secondary" Color="{StaticResource Text.Secondary.Color}" />
-    <SolidColorBrush x:Key="Text.Muted" Color="{StaticResource Text.Muted.Color}" />
-    <SolidColorBrush x:Key="Accent.Tally" Color="{StaticResource Accent.Tally.Color}" />
-    <SolidColorBrush x:Key="Accent.TallyWash" Color="{StaticResource Accent.TallyWash.Color}" />
-    <SolidColorBrush x:Key="Semantic.Danger" Color="{StaticResource Semantic.Danger.Color}" />
-    <SolidColorBrush x:Key="Semantic.DangerWash" Color="{StaticResource Semantic.DangerWash.Color}" />
+    <Color x:Key="Studio.Paper.Color">#F4EFE6</Color>
+    <Color x:Key="Studio.Linen.Color">#E8E0D2</Color>
+    <Color x:Key="Studio.Ink.Color">#2A241C</Color>
+    <Color x:Key="Studio.InkSoft.Color">#5C5348</Color>
+    <Color x:Key="Studio.InkMute.Color">#8A7F72</Color>
+    <Color x:Key="Studio.Hairline.Color">#242A241C</Color>
+    <Color x:Key="Studio.HairlineStrong.Color">#3D2A241C</Color>
+    <Color x:Key="Studio.Accent.Color">#A33B2B</Color>
+    <Color x:Key="Studio.AccentWash.Color">#22A33B2B</Color>
+    <Color x:Key="Studio.Hover.Color">#DDD4C4</Color>
+    <Color x:Key="Studio.Press.Color">#D2C8B6</Color>
+    <Color x:Key="Studio.Input.Color">#EFE8DC</Color>
+
+    <Color x:Key="Studio.Dark.Paper.Color">#1C1814</Color>
+    <Color x:Key="Studio.Dark.Linen.Color">#26211C</Color>
+    <Color x:Key="Studio.Dark.Ink.Color">#F3EBDD</Color>
+    <Color x:Key="Studio.Dark.InkSoft.Color">#C4B8A6</Color>
+    <Color x:Key="Studio.Dark.InkMute.Color">#8F8476</Color>
+    <Color x:Key="Studio.Dark.Hairline.Color">#28F3EBDD</Color>
+    <Color x:Key="Studio.Dark.HairlineStrong.Color">#40F3EBDD</Color>
+    <Color x:Key="Studio.Dark.Accent.Color">#D06A4E</Color>
+    <Color x:Key="Studio.Dark.AccentWash.Color">#33D06A4E</Color>
+    <Color x:Key="Studio.Dark.Hover.Color">#322C26</Color>
+    <Color x:Key="Studio.Dark.Press.Color">#3C342C</Color>
+    <Color x:Key="Studio.Dark.Input.Color">#161310</Color>
+
+    <Color x:Key="Hud.Fill.Color">#161310</Color>
+    <Color x:Key="Hud.FillTop.Color">#1E1914</Color>
+    <Color x:Key="Hud.Text.Color">#F3EBDD</Color>
+    <Color x:Key="Hud.Mute.Color">#A89884</Color>
+    <Color x:Key="Hud.Hairline.Color">#28F3EBDD</Color>
+    <Color x:Key="Hud.Live.Color">#C45A3A</Color>
+    <Color x:Key="Hud.Lip.Color">#221C17</Color>
+
+    <SolidColorBrush x:Key="Studio.Paper" Color="{StaticResource Studio.Paper.Color}" />
+    <SolidColorBrush x:Key="Studio.Linen" Color="{StaticResource Studio.Linen.Color}" />
+    <SolidColorBrush x:Key="Studio.Ink" Color="{StaticResource Studio.Ink.Color}" />
+    <SolidColorBrush x:Key="Studio.InkSoft" Color="{StaticResource Studio.InkSoft.Color}" />
+    <SolidColorBrush x:Key="Studio.InkMute" Color="{StaticResource Studio.InkMute.Color}" />
+    <SolidColorBrush x:Key="Studio.Hairline" Color="{StaticResource Studio.Hairline.Color}" />
+    <SolidColorBrush x:Key="Studio.HairlineStrong" Color="{StaticResource Studio.HairlineStrong.Color}" />
+    <SolidColorBrush x:Key="Studio.Accent" Color="{StaticResource Studio.Accent.Color}" />
+    <SolidColorBrush x:Key="Studio.AccentWash" Color="{StaticResource Studio.AccentWash.Color}" />
+    <SolidColorBrush x:Key="Studio.Hover" Color="{StaticResource Studio.Hover.Color}" />
+    <SolidColorBrush x:Key="Studio.Press" Color="{StaticResource Studio.Press.Color}" />
+    <SolidColorBrush x:Key="Studio.Input" Color="{StaticResource Studio.Input.Color}" />
+
+    <SolidColorBrush x:Key="Hud.Fill" Color="{StaticResource Hud.Fill.Color}" />
+    <SolidColorBrush x:Key="Hud.Text" Color="{StaticResource Hud.Text.Color}" />
+    <SolidColorBrush x:Key="Hud.Mute" Color="{StaticResource Hud.Mute.Color}" />
+    <SolidColorBrush x:Key="Hud.Hairline" Color="{StaticResource Hud.Hairline.Color}" />
+    <SolidColorBrush x:Key="Hud.Live" Color="{StaticResource Hud.Live.Color}" />
+    <SolidColorBrush x:Key="Hud.Lip" Color="{StaticResource Hud.Lip.Color}" />
+
+    <SolidColorBrush x:Key="Surface.Base" Color="{StaticResource Studio.Paper.Color}" />
+    <SolidColorBrush x:Key="Surface.Canvas" Color="{StaticResource Studio.Linen.Color}" />
+    <SolidColorBrush x:Key="Surface.Card" Color="{StaticResource Studio.Linen.Color}" />
+    <SolidColorBrush x:Key="Surface.Control" Color="{StaticResource Studio.Hover.Color}" />
+    <SolidColorBrush x:Key="Surface.Track" Color="{StaticResource Studio.Input.Color}" />
+    <SolidColorBrush x:Key="Border.Hairline" Color="{StaticResource Studio.Hairline.Color}" />
+    <SolidColorBrush x:Key="Border.Strong" Color="{StaticResource Studio.HairlineStrong.Color}" />
+    <SolidColorBrush x:Key="Text.Primary" Color="{StaticResource Studio.Ink.Color}" />
+    <SolidColorBrush x:Key="Text.Secondary" Color="{StaticResource Studio.InkSoft.Color}" />
+    <SolidColorBrush x:Key="Text.Muted" Color="{StaticResource Studio.InkMute.Color}" />
+    <SolidColorBrush x:Key="Accent.Tally" Color="{StaticResource Studio.Accent.Color}" />
+    <SolidColorBrush x:Key="Accent.TallyWash" Color="{StaticResource Studio.AccentWash.Color}" />
+    <SolidColorBrush x:Key="Semantic.Danger" Color="{StaticResource Studio.Accent.Color}" />
+    <SolidColorBrush x:Key="Semantic.DangerWash" Color="{StaticResource Studio.AccentWash.Color}" />
 
     <LinearGradientBrush x:Key="Border.SpecularTop" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#1CFFFFFF" Offset="0" />
+        <GradientStop Color="#33FFFFFF" Offset="0" />
         <GradientStop Color="#00FFFFFF" Offset="1" />
     </LinearGradientBrush>
 
-    <SolidColorBrush x:Key="WindowBrush" Color="{StaticResource Surface.Base.Color}" />
-    <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource Surface.Canvas.Color}" />
-    <SolidColorBrush x:Key="CardBrush" Color="{StaticResource Surface.Card.Color}" />
-    <SolidColorBrush x:Key="CardSurfaceBrush" Color="{StaticResource Surface.Card.Color}" />
-    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#2E2E2A" />
-    <SolidColorBrush x:Key="SurfacePressBrush" Color="#353531" />
-    <SolidColorBrush x:Key="ElevatedBrush" Color="{StaticResource Surface.Card.Color}" />
-    <SolidColorBrush x:Key="InputBrush" Color="{StaticResource Surface.Track.Color}" />
-    <SolidColorBrush x:Key="TextBrush" Color="{StaticResource Text.Primary.Color}" />
-    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Text.Secondary.Color}" />
-    <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Text.Muted.Color}" />
-    <SolidColorBrush x:Key="HairlineBrush" Color="{StaticResource Border.Hairline.Color}" />
-    <SolidColorBrush x:Key="BorderControlBrush" Color="{StaticResource Border.Strong.Color}" />
-    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Accent.Tally.Color}" />
-    <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource Accent.TallyWash.Color}" />
-    <SolidColorBrush x:Key="AccentOnSolidBrush" Color="{StaticResource Text.Primary.Color}" />
-    <SolidColorBrush x:Key="ControlBrush" Color="{StaticResource Surface.Control.Color}" />
-    <SolidColorBrush x:Key="TrackBrush" Color="{StaticResource Surface.Track.Color}" />
-    <SolidColorBrush x:Key="SwitchOffBrush" Color="#3A3A36" />
-    <SolidColorBrush x:Key="DoneBrush" Color="{StaticResource Surface.Control.Color}" />
-    <SolidColorBrush x:Key="DoneTextBrush" Color="{StaticResource Text.Primary.Color}" />
-    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource Semantic.Danger.Color}" />
-    <SolidColorBrush x:Key="DangerSoftBrush" Color="{StaticResource Semantic.DangerWash.Color}" />
-    <SolidColorBrush x:Key="VoiceBrush" Color="{StaticResource Accent.Tally.Color}" />
-    <SolidColorBrush x:Key="ScrollThumbIdleBrush" Color="#2CFFFFFF" />
-    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#64FFFFFF" />
+    <SolidColorBrush x:Key="WindowBrush" Color="{StaticResource Studio.Paper.Color}" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource Studio.Linen.Color}" />
+    <SolidColorBrush x:Key="CardBrush" Color="{StaticResource Studio.Linen.Color}" />
+    <SolidColorBrush x:Key="CardSurfaceBrush" Color="{StaticResource Studio.Linen.Color}" />
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="{StaticResource Studio.Hover.Color}" />
+    <SolidColorBrush x:Key="SurfacePressBrush" Color="{StaticResource Studio.Press.Color}" />
+    <SolidColorBrush x:Key="ElevatedBrush" Color="{StaticResource Studio.Linen.Color}" />
+    <SolidColorBrush x:Key="InputBrush" Color="{StaticResource Studio.Input.Color}" />
+    <SolidColorBrush x:Key="TextBrush" Color="{StaticResource Studio.Ink.Color}" />
+    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Studio.InkSoft.Color}" />
+    <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Studio.InkMute.Color}" />
+    <SolidColorBrush x:Key="HairlineBrush" Color="{StaticResource Studio.Hairline.Color}" />
+    <SolidColorBrush x:Key="BorderControlBrush" Color="{StaticResource Studio.HairlineStrong.Color}" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Studio.Accent.Color}" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource Studio.AccentWash.Color}" />
+    <SolidColorBrush x:Key="AccentOnSolidBrush" Color="{StaticResource Studio.Paper.Color}" />
+    <SolidColorBrush x:Key="ControlBrush" Color="{StaticResource Studio.Hover.Color}" />
+    <SolidColorBrush x:Key="TrackBrush" Color="{StaticResource Studio.Input.Color}" />
+    <SolidColorBrush x:Key="SwitchOffBrush" Color="#C9BBA8" />
+    <SolidColorBrush x:Key="DoneBrush" Color="{StaticResource Studio.Ink.Color}" />
+    <SolidColorBrush x:Key="DoneTextBrush" Color="{StaticResource Studio.Paper.Color}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource Studio.Accent.Color}" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="{StaticResource Studio.AccentWash.Color}" />
+    <SolidColorBrush x:Key="VoiceBrush" Color="{StaticResource Studio.Accent.Color}" />
+    <SolidColorBrush x:Key="ScrollThumbIdleBrush" Color="#3D2A241C" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#7A2A241C" />
 
-    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
-    <FontFamily x:Key="UiDisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
-    <FontFamily x:Key="UiNumeralFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="UiFont">pack://application:,,,/./Assets/Fonts/#Figtree</FontFamily>
+    <FontFamily x:Key="UiDisplayFont">pack://application:,,,/./Assets/Fonts/#EB Garamond</FontFamily>
+    <FontFamily x:Key="UiNumeralFont">pack://application:,,,/./Assets/Fonts/#JetBrains Mono</FontFamily>
 
     <sys:Double x:Key="Space.1">4</sys:Double>
     <sys:Double x:Key="Space.2">8</sys:Double>
     <sys:Double x:Key="Space.3">12</sys:Double>
     <sys:Double x:Key="Space.4">16</sys:Double>
+    <sys:Double x:Key="Space.5">24</sys:Double>
+    <sys:Double x:Key="Height.Compact">28</sys:Double>
+    <sys:Double x:Key="Height.Primary">34</sys:Double>
     <sys:Double x:Key="Radius.Inner">6</sys:Double>
-    <sys:Double x:Key="Radius.Outer">10</sys:Double>
+    <sys:Double x:Key="Radius.Control">8</sys:Double>
+    <sys:Double x:Key="Radius.Popover">12</sys:Double>
+    <sys:Double x:Key="Radius.Dock">16</sys:Double>
     <CornerRadius x:Key="Corner.Inner">6</CornerRadius>
-    <CornerRadius x:Key="Corner.Outer">10</CornerRadius>
+    <CornerRadius x:Key="Corner.Control">8</CornerRadius>
+    <CornerRadius x:Key="Corner.Popover">12</CornerRadius>
+    <CornerRadius x:Key="Corner.Dock">16</CornerRadius>
     <Thickness x:Key="Hairline.Thickness">1</Thickness>
 </ResourceDictionary>

@@ -29,7 +29,7 @@ public sealed class ToggleSwitch : CheckBox
         _thumb = GetTemplateChild("Thumb") as Ellipse;
         _slide = GetTemplateChild("ThumbSlide") as TranslateTransform;
         if (_slide != null)
-            _spring = new SpringAnimator(x => _slide.X = x, 460, 34);
+            _spring = new SpringAnimator(x => _slide.X = x, 480, 35);
         MoveThumb(false);
     }
 

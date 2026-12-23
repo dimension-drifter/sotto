@@ -26,10 +26,17 @@
 
   <ItemGroup>
     <Resource Include="Fonts\Nunito-Variable.ttf" />
+    <Resource Include="Assets\Fonts\EBGaramond-Variable.ttf" />
+    <Resource Include="Assets\Fonts\EBGaramond-Italic-Variable.ttf" />
+    <Resource Include="Assets\Fonts\Figtree-Variable.ttf" />
+    <Resource Include="Assets\Fonts\JetBrainsMono-Variable.ttf" />
     <Resource Include="Assets\tray-light.ico" />
     <Resource Include="Assets\tray-dark.ico" />
     <Resource Include="Assets\app.png" />
     <None Include="Fonts\OFL.txt" />
+    <None Include="Assets\Fonts\OFL-EBGaramond.txt" />
+    <None Include="Assets\Fonts\OFL-Figtree.txt" />
+    <None Include="Assets\Fonts\OFL-JetBrainsMono.txt" />
   </ItemGroup>
 
 </Project>

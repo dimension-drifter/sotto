@@ -9,11 +9,12 @@
                 <ResourceDictionary Source="Theme/SottoControls.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <Style TargetType="ToolTip">
-                <Setter Property="Background" Value="{DynamicResource Surface.Card}" />
-                <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource Border.Hairline}" />
+                <Setter Property="Background" Value="{DynamicResource Studio.Linen}" />
+                <Setter Property="Foreground" Value="{DynamicResource Studio.Ink}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Studio.Hairline}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Padding" Value="8,5" />
+                <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
                 <Setter Property="FontSize" Value="12" />
                 <Setter Property="HasDropShadow" Value="False" />
                 <Setter Property="Template">
@@ -22,12 +23,9 @@
                             <Border Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="1"
-                                    CornerRadius="6"
+                                    CornerRadius="8"
                                     Padding="{TemplateBinding Padding}">
-                                <Grid>
-                                    <Border Height="1" VerticalAlignment="Top" Margin="6,-5,6,0" Background="{DynamicResource Border.SpecularTop}" IsHitTestVisible="False" />
-                                    <ContentPresenter />
-                                </Grid>
+                                <ContentPresenter />
                             </Border>
                         </ControlTemplate>
                     </Setter.Value>

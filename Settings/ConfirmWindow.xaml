@@ -8,9 +8,9 @@
         SizeToContent="WidthAndHeight"
         MaxWidth="380"
         WindowStartupLocation="CenterOwner"
-        FontFamily="Segoe UI Variable Text, Segoe UI"
-        Background="#1C1C1A"
-        Foreground="#F2F1EC"
+        FontFamily="{StaticResource Font.Ui}"
+        Background="{DynamicResource Studio.Linen}"
+        Foreground="{DynamicResource Studio.Ink}"
         UseLayoutRounding="True">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0"

@@ -73,7 +73,7 @@ internal sealed class SettingsStore
             settings.BottomFadeHeight = AppSettings.NonZero(loaded.BottomFadeHeight ?? 0, 40);
             settings.ShowHoverControls = loaded.ShowHoverControls ?? true;
             settings.HideFromScreenRecording = loaded.HideFromScreenRecording ?? true;
-            settings.Theme = loaded.Theme is "light" or "dark" ? loaded.Theme : "dark";
+            settings.Theme = loaded.Theme is "light" or "dark" ? loaded.Theme : "light";
             settings.HorizontalAlignment = loaded.HorizontalAlignment is "left" or "right" or "center" ? loaded.HorizontalAlignment : "center";
             settings.TextAlignment = loaded.TextAlignment is "leading" or "trailing" or "center" ? loaded.TextAlignment : "center";
             settings.ShowProgressBar = loaded.ShowProgressBar ?? true;

@@ -35,8 +35,6 @@ public partial class SettingsWindow : Window
     private ThemePalette _palette = ThemePalette.Dark;
     private string? _capturingShortcut;
     private string _scriptFilter = "";
-    private bool _compactSidebar;
-    private bool _compactScript;
     private string _cueSignature = "";
 
     public SettingsWindow(
@@ -55,10 +53,10 @@ public partial class SettingsWindow : Window
         VersionLabel.Text = "Sotto " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.4.0");
         FontSegment.SetItems(
         [
-            new SegmentedItem { Label = "Sans", Value = "default" },
-            new SegmentedItem { Label = "Serif", Value = "serif" },
+            new SegmentedItem { Label = "Sans", Value = "default", FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Figtree") },
+            new SegmentedItem { Label = "Serif", Value = "serif", FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#EB Garamond") },
             new SegmentedItem { Label = "Rounded", Value = "rounded" },
-            new SegmentedItem { Label = "Mono", Value = "monospaced" }
+            new SegmentedItem { Label = "Mono", Value = "monospaced", FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#JetBrains Mono") }
         ]);
         AlignSegment.SetItems(
         [
@@ -68,8 +66,8 @@ public partial class SettingsWindow : Window
         ]);
         ThemeSegment.SetItems(
         [
-            new SegmentedItem { Label = "Dark", Value = "dark" },
-            new SegmentedItem { Label = "Light", Value = "light" }
+            new SegmentedItem { Label = "Paper", Value = "light" },
+            new SegmentedItem { Label = "Ink", Value = "dark" }
         ]);
         PosSegment.SetItems(
         [
@@ -94,6 +92,7 @@ public partial class SettingsWindow : Window
             SelectTab("script", animate: false);
             ApplyResponsiveLayout();
             _loading = false;
+            Shell.Opacity = 1;
             AnimateOpen();
         };
         _engine.LayoutChanged += OnEngineLayout;
@@ -214,68 +213,10 @@ public partial class SettingsWindow : Window
 
     private void ApplyResponsiveLayout()
     {
-        bool compactSide = ActualWidth > 0 && ActualWidth < 580;
-        if (compactSide != _compactSidebar)
-        {
-            _compactSidebar = compactSide;
-            SidebarColumn.Width = new GridLength(compactSide ? 54 : 168);
-            SidebarBorder.Padding = compactSide ? new Thickness(6, 10, 6, 10) : new Thickness(10, 12, 10, 12);
-            var vis = compactSide ? Visibility.Collapsed : Visibility.Visible;
-            TabScriptLabel.Visibility = vis;
-            TabAppearanceLabel.Visibility = vis;
-            TabLayoutLabel.Visibility = vis;
-            TabBehaviorLabel.Visibility = vis;
-            TabVoiceLabel.Visibility = vis;
-            TabShortcutsLabel.Visibility = vis;
-            SidebarFooter.Visibility = vis;
-            var align = compactSide ? HorizontalAlignment.Center : HorizontalAlignment.Stretch;
-            var pad = compactSide ? new Thickness(0) : new Thickness(10, 0, 10, 0);
-            foreach (var tab in new[] { TabScript, TabAppearance, TabLayout, TabBehavior, TabVoice, TabShortcuts })
-            {
-                tab.HorizontalContentAlignment = align;
-                tab.Padding = pad;
-                if (tab.Content is StackPanel sp && sp.Children.Count > 0 && sp.Children[0] is System.Windows.Shapes.Path icon)
-                    icon.Margin = compactSide ? new Thickness(0) : new Thickness(0, 0, 9, 0);
-            }
-        }
-
-        bool compactScript = ActualWidth > 0 && ActualWidth < 600;
-        if (compactScript != _compactScript)
-        {
-            _compactScript = compactScript;
-            if (compactScript)
-            {
-                ScriptListCol.Width = new GridLength(1, GridUnitType.Star);
-                ScriptEditorCol.Width = new GridLength(0);
-                ScriptTopRow.Height = GridLength.Auto;
-                ScriptBottomRow.Height = new GridLength(1, GridUnitType.Star);
-                Grid.SetColumn(ScriptLibraryPanel, 0);
-                Grid.SetRow(ScriptLibraryPanel, 0);
-                ScriptLibraryPanel.Margin = new Thickness(0, 0, 0, 10);
-                ScriptList.MaxHeight = 86;
-                NewScriptButton.Visibility = Visibility.Collapsed;
-                CompactNewScriptButton.Visibility = Visibility.Visible;
-
-                Grid.SetColumn(ScriptEditorPanel, 0);
-                Grid.SetRow(ScriptEditorPanel, 1);
-            }
-            else
-            {
-                ScriptListCol.Width = new GridLength(168);
-                ScriptEditorCol.Width = new GridLength(1, GridUnitType.Star);
-                ScriptTopRow.Height = new GridLength(1, GridUnitType.Star);
-                ScriptBottomRow.Height = new GridLength(0);
-                Grid.SetColumn(ScriptLibraryPanel, 0);
-                Grid.SetRow(ScriptLibraryPanel, 0);
-                ScriptLibraryPanel.Margin = new Thickness(0, 0, 14, 0);
-                ScriptList.MaxHeight = double.PositiveInfinity;
-                NewScriptButton.Visibility = Visibility.Visible;
-                CompactNewScriptButton.Visibility = Visibility.Collapsed;
-
-                Grid.SetColumn(ScriptEditorPanel, 1);
-                Grid.SetRow(ScriptEditorPanel, 0);
-            }
-        }
+        if (SidebarBorder.Visibility == Visibility.Visible)
+            SidebarColumn.Width = new GridLength(220);
+        ScriptEditorCol.Width = new GridLength(1, GridUnitType.Star);
+        ScriptListCol.Width = new GridLength(0);
     }
 
     private void OnEngineLayout()
@@ -320,8 +261,8 @@ public partial class SettingsWindow : Window
 
         MinWidth = Math.Min(460, Math.Max(360, work.Width - 16));
         MinHeight = Math.Min(380, available);
-        Width = Math.Min(700, Math.Max(MinWidth, work.Width - 16));
-        Height = Math.Min(Math.Max(650, MinHeight), available);
+        Width = Math.Min(980, Math.Max(MinWidth, work.Width - 16));
+        Height = Math.Min(Math.Max(700, MinHeight), available);
         Left = work.Left + Math.Max(0, (work.Width - Width) / 2);
         Top = Math.Max(work.Top + 8, Math.Min(top, work.Bottom - Height - 8));
     }
@@ -509,23 +450,17 @@ public partial class SettingsWindow : Window
 
     private void SelectTab(string tab, bool animate = true)
     {
-        bool changed = _tab != tab;
         _tab = tab;
-        ScriptPage.Visibility = tab == "script" ? Visibility.Visible : Visibility.Collapsed;
-        AppearancePage.Visibility = tab == "appearance" ? Visibility.Visible : Visibility.Collapsed;
-        LayoutPage.Visibility = tab == "layout" ? Visibility.Visible : Visibility.Collapsed;
-        BehaviorPage.Visibility = tab == "behavior" ? Visibility.Visible : Visibility.Collapsed;
-        VoicePage.Visibility = tab == "voice" ? Visibility.Visible : Visibility.Collapsed;
-        ShortcutsPage.Visibility = tab == "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
+        ScriptPage.Visibility = Visibility.Visible;
+        AppearancePage.Visibility = Visibility.Visible;
+        LayoutPage.Visibility = Visibility.Visible;
+        BehaviorPage.Visibility = Visibility.Visible;
+        VoicePage.Visibility = Visibility.Visible;
+        ShortcutsPage.Visibility = Visibility.Visible;
+        StylePopover.Visibility = tab == "appearance" ? Visibility.Visible : Visibility.Collapsed;
+        PositionPopover.Visibility = tab == "layout" ? Visibility.Visible : Visibility.Collapsed;
+        VoicePopover.Visibility = tab is "voice" or "behavior" or "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         RefreshTiles();
-
-        if (animate && changed && SystemParameters.ClientAreaAnimation)
-        {
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            PageHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0.86, 1, TimeSpan.FromMilliseconds(150)) { EasingFunction = ease });
-            PageShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(5, 0, TimeSpan.FromMilliseconds(160)) { EasingFunction = ease });
-        }
-
         if (tab == "voice")
             Dispatcher.BeginInvoke(UpdateThresholdMarker);
     }
@@ -667,8 +602,38 @@ public partial class SettingsWindow : Window
         full.ApplyPropertyValue(TextElement.FontStyleProperty, FontStyles.Normal);
         full.ApplyPropertyValue(TextElement.BackgroundProperty, Brushes.Transparent);
         full.ApplyPropertyValue(TextElement.ForegroundProperty, new SolidColorBrush(_palette.Text));
+        full.ApplyPropertyValue(TextElement.FontWeightProperty, FontWeights.Normal);
+        full.ApplyPropertyValue(TextElement.FontSizeProperty, 18.0);
 
         string text = full.Text;
+        int lineStart = 0;
+        foreach (string line in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            string trimmed = line.TrimStart();
+            if (trimmed.StartsWith('#'))
+            {
+                var start = GetPoint(ScriptEditor.Document.ContentStart, lineStart);
+                var end = GetPoint(ScriptEditor.Document.ContentStart, lineStart + line.Length);
+                if (start != null && end != null)
+                {
+                    var heading = new TextRange(start, end);
+                    heading.ApplyPropertyValue(TextElement.FontWeightProperty, FontWeights.SemiBold);
+                    heading.ApplyPropertyValue(TextElement.FontSizeProperty, trimmed.StartsWith("###") ? 18.0 : trimmed.StartsWith("##") ? 20.0 : 22.0);
+                }
+            }
+            else if (CuePattern.IsMatch(trimmed) && trimmed.StartsWith('['))
+            {
+                var start = GetPoint(ScriptEditor.Document.ContentStart, lineStart);
+                var end = GetPoint(ScriptEditor.Document.ContentStart, lineStart + line.Length);
+                if (start != null && end != null)
+                {
+                    var cue = new TextRange(start, end);
+                    cue.ApplyPropertyValue(TextElement.BackgroundProperty, new SolidColorBrush(_palette.Sidebar));
+                }
+            }
+            lineStart += line.Length + 1;
+        }
+
         foreach (Match match in CuePattern.Matches(text))
         {
             var start = GetPoint(ScriptEditor.Document.ContentStart, match.Index);
@@ -805,11 +770,6 @@ public partial class SettingsWindow : Window
         var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
         int dark = theme == "light" ? 0 : 1;
         Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
-        if (SystemParameters.ClientAreaAnimation)
-        {
-            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-            PageHost.BeginAnimation(OpacityProperty, new DoubleAnimation(0.88, 1, TimeSpan.FromMilliseconds(140)) { EasingFunction = ease });
-        }
         PersistLayout();
     }
 
@@ -852,6 +812,17 @@ public partial class SettingsWindow : Window
         SetBrush("DangerBrush", _palette.Danger);
         SetBrush("DangerSoftBrush", _palette.DangerSoft);
         SetBrush("VoiceBrush", _palette.Voice);
+        SetBrush("Studio.Paper", _palette.Window);
+        SetBrush("Studio.Linen", _palette.Sidebar);
+        SetBrush("Studio.Ink", _palette.Text);
+        SetBrush("Studio.InkSoft", _palette.Secondary);
+        SetBrush("Studio.InkMute", _palette.Tertiary);
+        SetBrush("Studio.Hairline", _palette.Hairline);
+        SetBrush("Studio.HairlineStrong", _palette.BorderControl);
+        SetBrush("Studio.Accent", _palette.Accent);
+        SetBrush("Studio.Input", _palette.Input);
+        SetBrush("ScrollThumbIdleBrush", light ? Color.FromArgb(61, 42, 36, 28) : Color.FromArgb(61, 243, 235, 221));
+        SetBrush("ScrollThumbHoverBrush", light ? Color.FromArgb(122, 42, 36, 28) : Color.FromArgb(122, 243, 235, 221));
         Background = new SolidColorBrush(_palette.Window);
         Foreground = new SolidColorBrush(_palette.Text);
         ScriptEditor.Foreground = new SolidColorBrush(_palette.Text);
@@ -925,23 +896,30 @@ public partial class SettingsWindow : Window
 
     private void OnCloseClick(object sender, RoutedEventArgs e) => OnDone(this, e);
 
+    private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnMaximizeClick(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnRailToggle(object sender, RoutedEventArgs e)
+    {
+        bool open = SidebarColumn.Width.Value > 0;
+        SidebarColumn.Width = new GridLength(open ? 0 : 220);
+        SidebarBorder.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void OnStylePopover(object sender, RoutedEventArgs e) =>
+        SelectTab(StylePopover.Visibility == Visibility.Visible ? "script" : "appearance", animate: false);
+
+    private void OnPositionPopover(object sender, RoutedEventArgs e) =>
+        SelectTab(PositionPopover.Visibility == Visibility.Visible ? "script" : "layout", animate: false);
+
+    private void OnVoicePopover(object sender, RoutedEventArgs e) =>
+        SelectTab(VoicePopover.Visibility == Visibility.Visible ? "script" : "voice", animate: false);
+
     private void AnimateOpen()
     {
-        if (!SystemParameters.ClientAreaAnimation)
-        {
-            Shell.Opacity = 1;
-            ShellScale.ScaleX = 1;
-            ShellScale.ScaleY = 1;
-            ShellShift.Y = 0;
-            return;
-        }
-
-        var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
-        var spring = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.22 };
-        Shell.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)) { EasingFunction = fadeEase });
-        ShellScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
-        ShellScale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.97, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
-        ShellShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = spring });
+        Shell.Opacity = 1;
     }
 
     private void OnFadeToggle(object sender, RoutedEventArgs e)
@@ -1175,7 +1153,7 @@ public partial class SettingsWindow : Window
             var number = new TextBlock
             {
                 Text = (i + 1).ToString(),
-                FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+                FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#JetBrains Mono"),
                 FontSize = 11.5,
                 Foreground = new SolidColorBrush(active ? _palette.Accent : _palette.Tertiary),
                 VerticalAlignment = VerticalAlignment.Center
