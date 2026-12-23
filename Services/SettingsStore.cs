@@ -87,6 +87,10 @@ internal sealed class SettingsStore
             settings.CountdownSeconds = loaded.CountdownSeconds ?? 3;
             settings.MicrophoneId = loaded.MicrophoneId ?? "";
             settings.ShowSpeakingGlow = loaded.ShowSpeakingGlow ?? true;
+            settings.HonorPauseCues = loaded.HonorPauseCues ?? true;
+            settings.PromptMode = loaded.PromptMode is "beat" ? "beat" : "scroll";
+            settings.UsingQuickScratchpad = loaded.UsingQuickScratchpad ?? false;
+            settings.QuickScratchpadBody = loaded.QuickScratchpadBody ?? "";
             if (loaded.Shortcuts != null)
                 settings.Shortcuts = ReadShortcuts(loaded.Shortcuts);
             settings.EnsureLibrary();
@@ -137,6 +141,10 @@ internal sealed class SettingsStore
             CountdownSeconds = settings.CountdownSeconds,
             MicrophoneId = settings.MicrophoneId,
             ShowSpeakingGlow = settings.ShowSpeakingGlow,
+            HonorPauseCues = settings.HonorPauseCues,
+            PromptMode = settings.PromptMode,
+            UsingQuickScratchpad = settings.UsingQuickScratchpad,
+            QuickScratchpadBody = settings.QuickScratchpadBody,
             Shortcuts = WriteShortcuts(settings.Shortcuts)
         };
         var json = JsonSerializer.Serialize(dto, JsonOptions);
@@ -157,6 +165,7 @@ internal sealed class SettingsStore
         map.Down = ReadChord(dto.Down, map.Down);
         map.NextSection = ReadChord(dto.NextSection, map.NextSection);
         map.PreviousSection = ReadChord(dto.PreviousSection, map.PreviousSection);
+        map.QuickScript = ReadChord(dto.QuickScript, map.QuickScript);
         return map;
     }
 
@@ -183,7 +192,8 @@ internal sealed class SettingsStore
         Up = WriteChord(map.Up),
         Down = WriteChord(map.Down),
         NextSection = WriteChord(map.NextSection),
-        PreviousSection = WriteChord(map.PreviousSection)
+        PreviousSection = WriteChord(map.PreviousSection),
+        QuickScript = WriteChord(map.QuickScript)
     };
 
     private static ShortcutChordDto WriteChord(ShortcutChord chord) => new()
@@ -231,6 +241,10 @@ internal sealed class SettingsStore
         public int? CountdownSeconds { get; set; }
         public string? MicrophoneId { get; set; }
         public bool? ShowSpeakingGlow { get; set; }
+        public bool? HonorPauseCues { get; set; }
+        public string? PromptMode { get; set; }
+        public bool? UsingQuickScratchpad { get; set; }
+        public string? QuickScratchpadBody { get; set; }
         public ShortcutMapDto? Shortcuts { get; set; }
     }
 
@@ -251,6 +265,7 @@ internal sealed class SettingsStore
         public ShortcutChordDto? Down { get; set; }
         public ShortcutChordDto? NextSection { get; set; }
         public ShortcutChordDto? PreviousSection { get; set; }
+        public ShortcutChordDto? QuickScript { get; set; }
     }
 
     private sealed class ShortcutChordDto

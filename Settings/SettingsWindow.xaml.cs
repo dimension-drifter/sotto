@@ -71,6 +71,11 @@ public partial class SettingsWindow : Window
             new SegmentedItem { Label = "Warm Pearl", Value = "light" },
             new SegmentedItem { Label = "Smoked Carbon", Value = "dark" }
         ]);
+        ModeSegment.SetItems(
+        [
+            new SegmentedItem { Label = "Scroll", Value = "scroll" },
+            new SegmentedItem { Label = "Beat", Value = "beat" }
+        ]);
         PosSegment.SetItems(
         [
             new SegmentedItem { Label = "Left", Value = "left" },
@@ -273,6 +278,15 @@ public partial class SettingsWindow : Window
         UpdateMeter();
         RefreshWordCount();
         RefreshCueHighlight();
+        RefreshPreviews();
+        if (!_loading && GetEditorText() != _engine.Settings.Script)
+        {
+            _loading = true;
+            SetEditorText(_engine.Settings.Script);
+            RefreshScriptList();
+            RefreshSections();
+            _loading = false;
+        }
         if (_engine.MicrophoneError != null)
             ShowMicrophoneAlert();
     }
@@ -294,6 +308,7 @@ public partial class SettingsWindow : Window
         WidthSlider.Value = s.Width;
         HeightSlider.Value = s.Height;
         HoverPauseCheck.IsChecked = s.PauseOnHover;
+        PauseCueCheck.IsChecked = s.HonorPauseCues;
         HoverControlsCheck.IsChecked = s.ShowHoverControls;
         ProgressCheck.IsChecked = s.ShowProgressBar;
         CaptureCheck.IsChecked = s.HideFromScreenRecording;
@@ -372,6 +387,7 @@ public partial class SettingsWindow : Window
         FontSegment.SelectedValue = _engine.Settings.FontDesign;
         AlignSegment.SelectedValue = _engine.Settings.TextAlignment;
         ThemeSegment.SelectedValue = _engine.Settings.Theme;
+        ModeSegment.SelectedValue = _engine.Settings.PromptMode;
         PosSegment.SelectedValue = _engine.Settings.HorizontalAlignment;
         PaintSwatch(ColorTheme, _engine.Settings.TextColor == "theme");
         PaintSwatch(ColorWhite, _engine.Settings.TextColor == "white");
@@ -989,6 +1005,7 @@ public partial class SettingsWindow : Window
         FontSegment.RefreshTheme();
         AlignSegment.RefreshTheme();
         ThemeSegment.RefreshTheme();
+        ModeSegment.RefreshTheme();
         PosSegment.RefreshTheme();
     }
 
@@ -1037,6 +1054,19 @@ public partial class SettingsWindow : Window
             return;
         if (e.OriginalSource is TextBox or RichTextBox)
             return;
+
+        if (_engine.Settings.BeatMode && e.Key is Key.Space or Key.Down or Key.Right)
+        {
+            e.Handled = true;
+            _engine.AdvanceBeat(1);
+            return;
+        }
+        if (_engine.Settings.BeatMode && e.Key is Key.Up or Key.Left)
+        {
+            e.Handled = true;
+            _engine.AdvanceBeat(-1);
+            return;
+        }
 
         if (e.Key == Key.Space)
         {
@@ -1262,6 +1292,7 @@ public partial class SettingsWindow : Window
     {
         if (_loading) return;
         _engine.Settings.PauseOnHover = HoverPauseCheck.IsChecked == true;
+        _engine.Settings.HonorPauseCues = PauseCueCheck.IsChecked == true;
         _engine.Settings.ShowHoverControls = HoverControlsCheck.IsChecked == true;
         _engine.Settings.ShowProgressBar = ProgressCheck.IsChecked == true;
         _engine.Settings.HideFromScreenRecording = CaptureCheck.IsChecked == true;
@@ -1360,7 +1391,7 @@ public partial class SettingsWindow : Window
                 continue;
             var item = new ListBoxItem { Content = script.Name, Tag = script.Id };
             ScriptList.Items.Add(item);
-            if (script.Id == keep)
+            if (!_engine.Settings.UsingQuickScratchpad && script.Id == keep)
                 ScriptList.SelectedItem = item;
         }
     }
@@ -1369,9 +1400,10 @@ public partial class SettingsWindow : Window
     {
         int words = ScriptSections.WordCount(_engine.Settings.Script);
         int cues = ScriptSections.Parse(_engine.Settings.Script).Count;
-        WordCountLabel.Text = words + " words · " + ScriptSections.ReadTimeLabel(words) + " · " + cues + (cues == 1 ? " cue" : " cues");
+        WordCountLabel.Text = words + " words · " + cues + (cues == 1 ? " cue" : " cues");
+        DurationLabel.Text = ScriptSections.ReadTimeLabel(words);
         if (ScriptTitleLabel != null)
-            ScriptTitleLabel.Text = _engine.Settings.ActiveScript().Name;
+            ScriptTitleLabel.Text = _engine.Settings.UsingQuickScratchpad ? "Quick Scratchpad" : _engine.Settings.ActiveScript().Name;
     }
 
     private void RefreshSections()
@@ -1491,6 +1523,7 @@ public partial class SettingsWindow : Window
         PaintShortcutButton(ShortcutDownBtn, ShortcutDownLabel, "down", map.Down.Display());
         PaintShortcutButton(ShortcutNextBtn, ShortcutNextLabel, "next", map.NextSection.Display());
         PaintShortcutButton(ShortcutPreviousBtn, ShortcutPreviousLabel, "previous", map.PreviousSection.Display());
+        PaintShortcutButton(ShortcutQuickBtn, ShortcutQuickLabel, "quick", map.QuickScript.Display());
         ShortcutCaptureHint.Text = _capturingShortcut == null ? "" : "Press the new shortcut. Escape cancels.";
     }
 
@@ -1514,7 +1547,7 @@ public partial class SettingsWindow : Window
     {
         if (_loading || ScriptList.SelectedItem is not ListBoxItem { Tag: string id })
             return;
-        if (id == _engine.Settings.ActiveScriptId)
+        if (id == _engine.Settings.ActiveScriptId && !_engine.Settings.UsingQuickScratchpad)
             return;
         _engine.SelectScript(id);
         _loading = true;
@@ -1523,6 +1556,87 @@ public partial class SettingsWindow : Window
         RefreshWordCount();
         RefreshSections();
         _onChanged();
+    }
+
+    private void OnClipboardScript(object sender, RoutedEventArgs e)
+    {
+        string text = "";
+        try
+        {
+            if (Clipboard.ContainsText())
+                text = Clipboard.GetText();
+        }
+        catch
+        {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+        _engine.LoadQuickScratchpad(text);
+        _loading = true;
+        SetEditorText(_engine.Settings.Script);
+        _loading = false;
+        RefreshScriptList();
+        RefreshWordCount();
+        RefreshSections();
+        _onChanged();
+    }
+
+    private void OnDurationClick(object sender, RoutedEventArgs e)
+    {
+        bool open = TargetTimePopover.Visibility != Visibility.Visible;
+        TargetTimePopover.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        if (open)
+        {
+            PlaceTargetTimePopover();
+            double seconds = Math.Max(1, _engine.EstimatedSeconds());
+            int whole = (int)Math.Round(seconds);
+            TargetTimeBox.Text = $"{whole / 60}:{whole % 60:00}";
+        }
+    }
+
+    private void PlaceTargetTimePopover()
+    {
+        Point origin = DurationButton.TransformToAncestor(this).Transform(new Point(0, DurationButton.ActualHeight + 8));
+        double left = Math.Max(16, origin.X);
+        double top = Math.Max(origin.Y, 228);
+        if (left + TargetTimePopover.Width > ActualWidth - 16)
+            left = Math.Max(16, ActualWidth - TargetTimePopover.Width - 16);
+        TargetTimePopover.Margin = new Thickness(left, top, 0, 0);
+    }
+
+    private void OnAutoFitSpeed(object sender, RoutedEventArgs e)
+    {
+        if (!TryParseTarget(TargetTimeBox.Text, out double seconds))
+            return;
+        _engine.AutoFitSpeed(seconds);
+        RefreshSpeedChrome();
+        RefreshWordCount();
+        TargetTimePopover.Visibility = Visibility.Collapsed;
+        _onChanged();
+    }
+
+    private static bool TryParseTarget(string text, out double seconds)
+    {
+        seconds = 0;
+        text = (text ?? "").Trim();
+        if (text.Contains(':'))
+        {
+            var parts = text.Split(':');
+            if (parts.Length != 2 || !int.TryParse(parts[0], out int minutes) || !int.TryParse(parts[1], out int secs))
+                return false;
+            seconds = minutes * 60 + secs;
+            return seconds > 0;
+        }
+        return double.TryParse(text, out seconds) && seconds > 0;
+    }
+
+    private void OnModeSegmentChanged(object? sender, EventArgs e)
+    {
+        if (_loading || string.IsNullOrWhiteSpace(ModeSegment.SelectedValue))
+            return;
+        _engine.Settings.PromptMode = ModeSegment.SelectedValue;
+        PersistLayout();
     }
 
     private void OnNewScript(object sender, RoutedEventArgs e)

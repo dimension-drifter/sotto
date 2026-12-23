@@ -57,6 +57,8 @@ public partial class OverlayWindow : Window
     private readonly DispatcherTimer _breathTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     private bool _scrollVisible;
     private bool _wasArmed;
+    private int _shownBeat = -1;
+    private readonly DispatcherTimer _clipboardTimer = new() { Interval = TimeSpan.FromMilliseconds(1500) };
 
     private static readonly Geometry PauseGlyphGeometry = Geometry.Parse("M4.2,3 L6.2,3 L6.2,12 L4.2,12 Z M8.8,3 L10.8,3 L10.8,12 L8.8,12 Z");
     private static readonly Geometry PlayGlyphGeometry = Geometry.Parse("M4.6,2.6 L4.6,12.4 L12.4,7.5 Z");
@@ -83,8 +85,21 @@ public partial class OverlayWindow : Window
         };
         _breathTimer.Tick += (_, _) =>
         {
+            SyncHoverFromCursor();
             if (_engine.IsVisible && !_engine.IsPlaying)
                 _wave?.SetLevel(_engine.AudioLevel, false);
+            if (_engine.IsHolding)
+            {
+                double pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.Sin(Environment.TickCount / 180.0));
+                StatusDot.Opacity = pulse;
+            }
+            else
+                StatusDot.Opacity = 1;
+        };
+        _clipboardTimer.Tick += (_, _) =>
+        {
+            _clipboardTimer.Stop();
+            _engine.ClearClipboardNotice();
         };
 
         _engine.Changed += OnEngineChanged;
@@ -197,11 +212,13 @@ public partial class OverlayWindow : Window
             return;
         }
 
+        SyncHoverFromCursor();
         SnapScroll();
         bool armed = IsArmedIdle();
         if (armed != _wasArmed)
         {
             ApplyLayout();
+            UpdateRenderLoop();
             return;
         }
         ReadRow.Height = new GridLength(armed ? 28 : Math.Max(40, _engine.Settings.Height));
@@ -211,6 +228,8 @@ public partial class OverlayWindow : Window
         UpdatePlayGlyph();
         UpdateHoverSpeed();
         UpdateHoverBar();
+        UpdateHoverMode();
+        UpdateBeatHud();
         UpdateCountdown();
         UpdateSilenceHint();
         UpdateVoiceCue();
@@ -278,6 +297,9 @@ public partial class OverlayWindow : Window
         ScriptLayout.Fill(ScriptBlock, _engine.Settings, new SolidColorBrush(text));
         ScriptBlock.Measure(new Size(ScriptBlock.Width, double.PositiveInfinity));
         _engine.ContentHeight = Math.Max(1, ScriptBlock.DesiredSize.Height);
+        _engine.BindPauseOffsets(index => ScriptLayout.OffsetForIndex(_engine.Settings, index));
+        _engine.RefreshPauses(index => ScriptLayout.OffsetForIndex(_engine.Settings, index));
+        ApplyBeatLayout(text);
 
         double readHeight = Math.Max(40, _engine.Settings.Height);
         ApplyFade(TopFade, _engine.Settings.EnableTopFade, Math.Max(12, readHeight * 0.18), Color.FromRgb(12, 12, 14), true);
@@ -286,8 +308,9 @@ public partial class OverlayWindow : Window
         if (themeChanged)
             AnimateRestyle();
 
-        ProgressTrack.Background = new SolidColorBrush(Color.FromArgb(31, 255, 255, 255));
-        ProgressTrack.Visibility = _engine.Settings.ShowProgressBar ? Visibility.Visible : Visibility.Collapsed;
+        ProgressTrack.Visibility = Visibility.Collapsed;
+        ProgressHairline.Visibility = _engine.Settings.ShowProgressBar ? Visibility.Visible : Visibility.Collapsed;
+        ProgressHairline.Background = new SolidColorBrush(Color.FromRgb(140, 39, 54));
         _progressBusyBrush = new SolidColorBrush(Color.FromRgb(217, 72, 91));
         _progressIdleBrush = new SolidColorBrush(Color.FromArgb(31, 255, 255, 255));
         _eyelineAccentBrush = new SolidColorBrush(Color.FromRgb(247, 246, 242));
@@ -320,11 +343,14 @@ public partial class OverlayWindow : Window
         UpdatePlayGlyph();
         UpdateHoverSpeed();
         UpdateHoverBar();
+        UpdateHoverMode();
+        UpdateBeatHud();
         UpdateCountdown();
         UpdateSilenceHint();
         UpdateVoiceCue();
         UpdateEyeline();
         UpdateSectionHighlight();
+        UpdateRenderLoop();
         Cursor = _engine.Settings.Floating ? Cursors.SizeAll : Cursors.Arrow;
         if (_hwnd != IntPtr.Zero && _engine.IsVisible)
         {
@@ -358,8 +384,14 @@ public partial class OverlayWindow : Window
         if (trackHeight <= 0)
             trackHeight = Math.Max(0, Height - 24);
         double ratio = _engine.ContentHeight <= 0 ? 0 : Math.Clamp(_engine.Offset / _engine.ContentHeight, 0, 1);
+        if (_engine.Settings.BeatMode)
+        {
+            var beats = ScriptBeats.Parse(_engine.Settings.Script);
+            ratio = beats.Count <= 1 ? 1 : Math.Clamp(_engine.BeatIndex / (double)(beats.Count - 1), 0, 1);
+        }
         ProgressFill.Height = trackHeight * ratio;
-        bool busy = _engine.IsPlaying || _engine.IsCountingDown || _engine.IsVoiceCoasting;
+        ProgressHairScale.ScaleX = ratio;
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown || _engine.IsVoiceCoasting || _engine.IsHolding;
         ProgressFill.Background = busy ? _progressBusyBrush : _progressIdleBrush;
     }
 
@@ -444,6 +476,76 @@ public partial class OverlayWindow : Window
         SpeedDownButton.ToolTip = hide ? null : "Slow down";
         SpeedUpButton.ToolTip = hide ? null : "Speed up";
         SettingsButton.ToolTip = hide ? null : "Settings";
+        PrevButton.ToolTip = hide ? null : "Previous beat";
+        NextButton.ToolTip = hide ? null : "Next beat";
+    }
+
+    private void UpdateHoverMode()
+    {
+        bool beat = _engine.Settings.BeatMode;
+        PrevButton.Visibility = beat ? Visibility.Visible : Visibility.Collapsed;
+        NextButton.Visibility = beat ? Visibility.Visible : Visibility.Collapsed;
+        PlayButton.Visibility = beat ? Visibility.Collapsed : Visibility.Visible;
+        SpeedDownButton.Visibility = beat ? Visibility.Collapsed : Visibility.Visible;
+        SpeedLabel.Visibility = beat ? Visibility.Collapsed : Visibility.Visible;
+        SpeedUpButton.Visibility = beat ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void ApplyBeatLayout(Color text)
+    {
+        bool beat = _engine.Settings.BeatMode;
+        BeatHost.Visibility = beat ? Visibility.Visible : Visibility.Collapsed;
+        TextCanvas.Visibility = beat ? Visibility.Collapsed : Visibility.Visible;
+        if (!beat)
+            return;
+        BeatBlock.Width = Math.Max(40, OverlayWidthDip() - 36);
+        UpdateBeatHud(force: true, text);
+    }
+
+    private void UpdateBeatHud(bool force = false, Color? text = null)
+    {
+        if (!_engine.Settings.BeatMode)
+            return;
+        var beats = ScriptBeats.Parse(_engine.Settings.Script);
+        if (beats.Count == 0)
+        {
+            BeatBlock.Text = "";
+            NextBeatTitle.Text = "";
+            BeatCounter.Text = "0 / 0";
+            return;
+        }
+
+        int index = Math.Clamp(_engine.BeatIndex, 0, beats.Count - 1);
+        var brush = new SolidColorBrush(text ?? ScriptLayout.ResolveTextColor(_engine.Settings));
+        var clone = _engine.Settings.Clone();
+        clone.Script = beats[index].Body;
+        ScriptLayout.Fill(BeatBlock, clone, brush, includeEnd: false);
+        NextBeatTitle.Text = index + 1 < beats.Count ? beats[index + 1].Title : "";
+        NextBeatTitle.Foreground = brush;
+        BeatCounter.Text = (index + 1) + " / " + beats.Count;
+        if (force || index != _shownBeat)
+        {
+            _shownBeat = index;
+            AnimateBeat();
+        }
+    }
+
+    private void AnimateBeat()
+    {
+        BeatBlock.BeginAnimation(OpacityProperty, null);
+        BeatShift.BeginAnimation(TranslateTransform.YProperty, null);
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            BeatBlock.Opacity = 1;
+            BeatShift.Y = 0;
+            return;
+        }
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        BeatBlock.Opacity = 0;
+        BeatShift.Y = 10;
+        BeatBlock.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
+        BeatShift.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(10, 0, TimeSpan.FromMilliseconds(180)) { EasingFunction = ease });
     }
 
     private void UpdatePlayGlyph()
@@ -591,6 +693,16 @@ public partial class OverlayWindow : Window
             WarningText.Text = "No active mic. Check Sound settings";
             SilenceHint.Visibility = Visibility.Collapsed;
         }
+        else if (!string.IsNullOrEmpty(_engine.ClipboardNotice))
+        {
+            StatusText.Text = _engine.ClipboardNotice;
+            if (!_clipboardTimer.IsEnabled)
+                _clipboardTimer.Start();
+        }
+        else if (_engine.IsHolding)
+        {
+            StatusText.Text = _engine.HoldLeft.ToString("0.0");
+        }
         else if (_engine.IsPlaying || _engine.IsCountingDown || _engine.IsVoiceCoasting)
         {
             StatusText.Text = "Live";
@@ -712,6 +824,8 @@ public partial class OverlayWindow : Window
         e.Handled = true;
     }
 
+    private void OnPrevClick(object sender, RoutedEventArgs e) => _engine.AdvanceBeat(-1);
+    private void OnNextClick(object sender, RoutedEventArgs e) => _engine.AdvanceBeat(1);
     private void OnPlayClick(object sender, RoutedEventArgs e) => _engine.TogglePlay(fromKeyboard: false);
     private void OnResetClick(object sender, RoutedEventArgs e) => _engine.Reset();
     private void OnSpeedDownClick(object sender, RoutedEventArgs e)
@@ -1008,7 +1122,7 @@ public partial class OverlayWindow : Window
 
     private void UpdateRenderLoop()
     {
-        bool want = (_engine.IsPlaying || _engine.IsCountingDown || _engine.IsVoiceCoasting) && _engine.IsVisible;
+        bool want = (_engine.IsPlaying || _engine.IsCountingDown || _engine.IsVoiceCoasting || _engine.IsHolding) && _engine.IsVisible;
         if (want == _rendering)
             return;
         _rendering = want;
@@ -1030,8 +1144,23 @@ public partial class OverlayWindow : Window
 
     private void OnRender(object? sender, EventArgs e)
     {
+        SyncHoverFromCursor();
         _engine.Tick();
         SnapScroll();
+    }
+
+    private void SyncHoverFromCursor()
+    {
+        if (_hwnd == IntPtr.Zero || !_engine.IsVisible || _dragging || _resizing)
+            return;
+        if (!Win32.GetCursorPos(out var pt))
+            return;
+        GetWindowRect(out var rect);
+        bool over = pt.X >= rect.Left && pt.X < rect.Right && pt.Y >= rect.Top && pt.Y < rect.Bottom;
+        if (over && !_engine.IsHovering)
+            _engine.HoverEnter();
+        else if (!over && _engine.IsHovering)
+            _engine.HoverLeave();
     }
 
     private void SnapScroll()
@@ -1040,6 +1169,8 @@ public partial class OverlayWindow : Window
         if (!_engine.IsPlaying && !_engine.IsVoiceCoasting)
             y = Math.Round(y);
         ScrollShift.Y = y;
+        if (!_engine.IsPlaying)
+            BeatShift.Y = Math.Round(BeatShift.Y);
     }
 
     public void Place(bool animate)
@@ -1187,7 +1318,7 @@ public partial class OverlayWindow : Window
     }
 
     private bool IsArmedIdle() =>
-        !_engine.IsPlaying && !_engine.IsCountingDown && !_engine.IsHovering && !_sectionsOpen && !_engine.IsVoiceCoasting && !_engine.Settings.VoiceActivation && !_engine.ShowSilenceHint && _engine.MicrophoneError == null;
+        !_engine.IsPlaying && !_engine.IsCountingDown && !_engine.IsHolding && !_engine.IsHovering && !_sectionsOpen && !_engine.IsVoiceCoasting && !_engine.Settings.VoiceActivation && !_engine.ShowSilenceHint && _engine.MicrophoneError == null && !_engine.Settings.BeatMode && string.IsNullOrEmpty(_engine.ClipboardNotice);
 
     private void ApplyHudState()
     {

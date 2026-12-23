@@ -63,12 +63,24 @@ public sealed class AppSettings
     public int CountdownSeconds { get; set; } = 3;
     public string MicrophoneId { get; set; } = "";
     public bool ShowSpeakingGlow { get; set; } = true;
+    public bool HonorPauseCues { get; set; } = true;
+    public string PromptMode { get; set; } = "scroll";
+    public bool UsingQuickScratchpad { get; set; }
+    public string QuickScratchpadBody { get; set; } = "";
     public ShortcutMap Shortcuts { get; set; } = new();
+
+    public bool BeatMode => PromptMode == "beat";
 
     public string Script
     {
-        get => ActiveScript().Body;
-        set => ActiveScript().Body = NormalizeNewlines(value);
+        get => UsingQuickScratchpad ? QuickScratchpadBody : ActiveScript().Body;
+        set
+        {
+            if (UsingQuickScratchpad)
+                QuickScratchpadBody = NormalizeNewlines(value);
+            else
+                ActiveScript().Body = NormalizeNewlines(value);
+        }
     }
 
     public bool Floating => PlacementMode == "floating";
@@ -110,6 +122,9 @@ public sealed class AppSettings
         SelectedScreenId ??= "";
         if (TextColor is not ("theme" or "white" or "black" or "green" or "cyan" or "yellow" or "magenta"))
             TextColor = "theme";
+        if (PromptMode is not "scroll" and not "beat")
+            PromptMode = "scroll";
+        QuickScratchpadBody = NormalizeNewlines(QuickScratchpadBody);
     }
 
     public AppSettings Clone()

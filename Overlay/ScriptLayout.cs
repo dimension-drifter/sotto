@@ -64,7 +64,7 @@ internal static class ScriptLayout
         return Math.Max(0, block.DesiredSize.Height - settings.FontSize);
     }
 
-    public static void Fill(TextBlock block, AppSettings settings, Brush textBrush)
+    public static void Fill(TextBlock block, AppSettings settings, Brush textBrush, bool includeEnd = true)
     {
         block.Inlines.Clear();
         block.FontFamily = ResolveFont(settings.FontDesign);
@@ -81,6 +81,9 @@ internal static class ScriptLayout
             body = "Add a script in Settings...";
 
         AppendStyled(block, body, textBrush, placeholder);
+
+        if (!includeEnd)
+            return;
 
         block.Inlines.Add(new LineBreak());
         block.Inlines.Add(new LineBreak());

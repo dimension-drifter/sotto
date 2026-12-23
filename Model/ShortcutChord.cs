@@ -65,6 +65,7 @@ public sealed class ShortcutMap
     public ShortcutChord Down { get; set; } = ShortcutChord.CtrlShift("Down");
     public ShortcutChord NextSection { get; set; } = ShortcutChord.CtrlShift("PageDown");
     public ShortcutChord PreviousSection { get; set; } = ShortcutChord.CtrlShift("PageUp");
+    public ShortcutChord QuickScript { get; set; } = ShortcutChord.CtrlShift("V");
 
     public ShortcutMap Clone() => new()
     {
@@ -75,7 +76,8 @@ public sealed class ShortcutMap
         Up = Up.Clone(),
         Down = Down.Clone(),
         NextSection = NextSection.Clone(),
-        PreviousSection = PreviousSection.Clone()
+        PreviousSection = PreviousSection.Clone(),
+        QuickScript = QuickScript.Clone()
     };
 
     public ShortcutChord this[string action]
@@ -90,6 +92,7 @@ public sealed class ShortcutMap
             "down" => Down,
             "next" => NextSection,
             "previous" => PreviousSection,
+            "quick" => QuickScript,
             _ => Play
         };
         set
@@ -104,6 +107,7 @@ public sealed class ShortcutMap
                 case "down": Down = value; break;
                 case "next": NextSection = value; break;
                 case "previous": PreviousSection = value; break;
+                case "quick": QuickScript = value; break;
             }
         }
     }
@@ -118,5 +122,6 @@ public sealed class ShortcutMap
         yield return ("down", Down);
         yield return ("next", NextSection);
         yield return ("previous", PreviousSection);
+        yield return ("quick", QuickScript);
     }
 }

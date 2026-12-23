@@ -7,7 +7,8 @@ public enum PlaybackPhase
 {
     Paused,
     Countdown,
-    Running
+    Running,
+    Holding
 }
 
 public sealed class PrompterEngine
@@ -20,6 +21,18 @@ public sealed class PrompterEngine
     public PlaybackPhase Phase { get; private set; } = PlaybackPhase.Paused;
     public bool IsPlaying => Phase == PlaybackPhase.Running;
     public bool IsCountingDown => Phase == PlaybackPhase.Countdown;
+    public bool IsHolding => Phase == PlaybackPhase.Holding;
+    public double HoldLeft { get; private set; }
+    public int BeatIndex { get; private set; }
+    public string ClipboardNotice { get; private set; } = "";
+
+    public void ClearClipboardNotice()
+    {
+        if (ClipboardNotice.Length == 0)
+            return;
+        ClipboardNotice = "";
+        Changed?.Invoke();
+    }
     public bool IsVisible { get; private set; } = true;
     public bool AnimateNextVisibility { get; private set; } = true;
     public bool LastActionFromKeyboard { get; private set; }
@@ -40,6 +53,10 @@ public sealed class PrompterEngine
     private double? _quietSince;
     private double _lastSpeechTime = double.NegativeInfinity;
     private double _voiceSpeedFactor;
+    private double _holdSpeed = 1;
+    private int _nextPause;
+    private List<PauseCue> _pauses = new();
+    private double _clipboardUntil;
 
     public event Action? Changed;
     public event Action? LayoutChanged;
@@ -59,7 +76,7 @@ public sealed class PrompterEngine
 
     public void Play(bool fromKeyboard = false)
     {
-        if (Settings.VoiceActivation)
+        if (Settings.VoiceActivation || Settings.BeatMode)
             return;
         LastActionFromKeyboard = fromKeyboard;
         if (Settings.CountdownSeconds > 0 && Offset < ContentHeight)
@@ -80,6 +97,8 @@ public sealed class PrompterEngine
         LastActionFromKeyboard = fromKeyboard;
         Phase = PlaybackPhase.Paused;
         CountdownLeft = 0;
+        HoldLeft = 0;
+        _holdSpeed = 1;
         Changed?.Invoke();
     }
 
@@ -87,7 +106,17 @@ public sealed class PrompterEngine
     {
         if (Settings.VoiceActivation)
             return;
-        if (Phase is PlaybackPhase.Running or PlaybackPhase.Countdown)
+        if (Settings.BeatMode)
+        {
+            AdvanceBeat(1);
+            return;
+        }
+        if (Phase == PlaybackPhase.Holding)
+        {
+            EndHold();
+            return;
+        }
+        if (Phase is PlaybackPhase.Running or PlaybackPhase.Countdown or PlaybackPhase.Holding)
             Pause(fromKeyboard);
         else
             Play(fromKeyboard);
@@ -99,6 +128,10 @@ public sealed class PrompterEngine
         Offset = 0;
         _lastTick = null;
         CountdownLeft = 0;
+        HoldLeft = 0;
+        BeatIndex = 0;
+        _nextPause = 0;
+        _holdSpeed = 1;
         _voiceSpeedFactor = 0;
         IsVoiceSpeaking = false;
         Changed?.Invoke();
@@ -123,6 +156,9 @@ public sealed class PrompterEngine
         _lastTick = null;
         Phase = PlaybackPhase.Paused;
         CountdownLeft = 0;
+        HoldLeft = 0;
+        BeatIndex = 0;
+        _nextPause = 0;
         _voiceSpeedFactor = 0;
         NotifyLayout();
     }
@@ -130,15 +166,68 @@ public sealed class PrompterEngine
     public void SelectScript(string id)
     {
         Settings.EnsureLibrary();
-        if (Settings.Scripts.All(s => s.Id != id) || Settings.ActiveScriptId == id)
+        if (Settings.Scripts.All(s => s.Id != id))
             return;
+        if (Settings.ActiveScriptId == id && !Settings.UsingQuickScratchpad)
+            return;
+        Settings.UsingQuickScratchpad = false;
         Settings.ActiveScriptId = id;
         Offset = 0;
         _lastTick = null;
         Phase = PlaybackPhase.Paused;
         CountdownLeft = 0;
+        HoldLeft = 0;
+        BeatIndex = 0;
+        _nextPause = 0;
         _voiceSpeedFactor = 0;
         NotifyLayout();
+    }
+
+    public void LoadQuickScratchpad(string text)
+    {
+        Settings.UsingQuickScratchpad = true;
+        Settings.QuickScratchpadBody = AppSettings.NormalizeNewlines(text);
+        Offset = 0;
+        _lastTick = null;
+        Phase = PlaybackPhase.Paused;
+        CountdownLeft = 0;
+        HoldLeft = 0;
+        BeatIndex = 0;
+        _nextPause = 0;
+        _voiceSpeedFactor = 0;
+        ClipboardNotice = "Loaded from clipboard";
+        _clipboardUntil = _clock.Elapsed.TotalSeconds + 1.5;
+        if (!IsVisible)
+            SetVisible(true, animate: true);
+        NotifyLayout();
+    }
+
+    public void AdvanceBeat(int delta)
+    {
+        var beats = ScriptBeats.Parse(Settings.Script);
+        if (beats.Count == 0)
+            return;
+        BeatIndex = Math.Clamp(BeatIndex + delta, 0, beats.Count - 1);
+        Changed?.Invoke();
+    }
+
+    public void EndHold()
+    {
+        if (Phase != PlaybackPhase.Holding)
+            return;
+        HoldLeft = 0;
+        _holdSpeed = 1;
+        Phase = PlaybackPhase.Running;
+        _lastTick = null;
+        Changed?.Invoke();
+    }
+
+    public void RefreshPauses(Func<int, double> offsetForIndex)
+    {
+        _pauses = PauseCues.Parse(Settings.Script);
+        _nextPause = 0;
+        while (_nextPause < _pauses.Count && offsetForIndex(_pauses[_nextPause].StartIndex) <= Offset + 0.5)
+            _nextPause++;
     }
 
     public void JumpTo(double offset)
@@ -147,11 +236,18 @@ public sealed class PrompterEngine
         if (ContentHeight > 0)
             Offset = Math.Min(Offset, ContentHeight);
         _lastTick = null;
+        if (_pauseOffset != null)
+            RefreshPauses(_pauseOffset);
         Changed?.Invoke();
     }
 
     public void JumpSection(int delta, Func<int, double> offsetForIndex)
     {
+        if (Settings.BeatMode)
+        {
+            AdvanceBeat(delta);
+            return;
+        }
         var sections = ScriptSections.Parse(Settings.Script);
         if (sections.Count == 0)
             return;
@@ -183,6 +279,12 @@ public sealed class PrompterEngine
             return;
         }
 
+        if (_clipboardUntil > 0 && now >= _clipboardUntil)
+        {
+            _clipboardUntil = 0;
+            ClipboardNotice = "";
+        }
+
         if (Phase == PlaybackPhase.Countdown)
         {
             CountdownLeft -= dt;
@@ -190,6 +292,19 @@ public sealed class PrompterEngine
             {
                 CountdownLeft = 0;
                 StartRunning();
+            }
+            Changed?.Invoke();
+            return;
+        }
+
+        if (Phase == PlaybackPhase.Holding)
+        {
+            HoldLeft -= dt;
+            if (HoldLeft <= 0)
+            {
+                HoldLeft = 0;
+                _holdSpeed = 1;
+                Phase = PlaybackPhase.Running;
             }
             Changed?.Invoke();
             return;
@@ -212,6 +327,11 @@ public sealed class PrompterEngine
             }
 
             Offset += Settings.Speed * _voiceSpeedFactor * dt;
+            if (TryBeginHold())
+            {
+                Changed?.Invoke();
+                return;
+            }
             if (ContentHeight > 0 && Offset >= ContentHeight)
             {
                 Offset = ContentHeight;
@@ -222,32 +342,107 @@ public sealed class PrompterEngine
             return;
         }
 
+        if (Settings.BeatMode)
+            return;
+
         if (Phase != PlaybackPhase.Running)
             return;
 
-        Offset += Settings.Speed * dt;
+        ApproachPause();
+        Offset += Settings.Speed * _holdSpeed * dt;
+        if (TryBeginHold())
+        {
+            Changed?.Invoke();
+            return;
+        }
         if (ContentHeight > 0 && Offset >= ContentHeight)
         {
             Offset = ContentHeight;
             Phase = PlaybackPhase.Paused;
+            _holdSpeed = 1;
         }
         Changed?.Invoke();
     }
 
+    private void ApproachPause()
+    {
+        _holdSpeed = 1;
+        if (!Settings.HonorPauseCues || _nextPause >= _pauses.Count)
+            return;
+        double mark = OverlayPauseOffset(_pauses[_nextPause].StartIndex);
+        double remain = mark - Offset;
+        if (remain <= 0 || remain > 36)
+            return;
+        _holdSpeed = Math.Max(0.12, remain / 36.0);
+    }
+
+    private bool TryBeginHold()
+    {
+        if (!Settings.HonorPauseCues || _nextPause >= _pauses.Count)
+            return false;
+        var cue = _pauses[_nextPause];
+        double mark = OverlayPauseOffset(cue.StartIndex);
+        if (Offset + 0.5 < mark)
+            return false;
+        Offset = mark;
+        HoldLeft = cue.Seconds;
+        Phase = PlaybackPhase.Holding;
+        _holdSpeed = 1;
+        _nextPause++;
+        return true;
+    }
+
+    private Func<int, double>? _pauseOffset;
+
+    public void BindPauseOffsets(Func<int, double> offsetForIndex) => _pauseOffset = offsetForIndex;
+
+    private double OverlayPauseOffset(int startIndex) =>
+        _pauseOffset?.Invoke(startIndex) ?? 0;
+
     public void ScrollBack()
     {
+        if (Settings.BeatMode)
+        {
+            AdvanceBeat(-1);
+            return;
+        }
+        if (IsHolding)
+        {
+            EndHold();
+            return;
+        }
         Offset = Math.Max(0, Offset - 20);
         Changed?.Invoke();
     }
 
     public void ScrollUp()
     {
+        if (Settings.BeatMode)
+        {
+            AdvanceBeat(-1);
+            return;
+        }
+        if (IsHolding)
+        {
+            EndHold();
+            return;
+        }
         Offset = Math.Max(0, Offset - Settings.ManualScrollAmount);
         Changed?.Invoke();
     }
 
     public void ScrollDown()
     {
+        if (Settings.BeatMode)
+        {
+            AdvanceBeat(1);
+            return;
+        }
+        if (IsHolding)
+        {
+            EndHold();
+            return;
+        }
         Offset += Settings.ManualScrollAmount;
         if (ContentHeight > 0)
             Offset = Math.Min(Offset, ContentHeight);
@@ -256,6 +451,16 @@ public sealed class PrompterEngine
 
     public void Nudge(double deltaPoints)
     {
+        if (Settings.BeatMode)
+        {
+            AdvanceBeat(deltaPoints > 0 ? -1 : 1);
+            return;
+        }
+        if (IsHolding)
+        {
+            EndHold();
+            return;
+        }
         Offset = Math.Max(0, Offset - deltaPoints);
         if (ContentHeight > 0)
             Offset = Math.Min(Offset, ContentHeight);
@@ -385,6 +590,24 @@ public sealed class PrompterEngine
     {
         Phase = PlaybackPhase.Running;
         CountdownLeft = 0;
+        HoldLeft = 0;
+        _holdSpeed = 1;
         _lastTick = null;
+    }
+
+    public double EstimatedSeconds()
+    {
+        double scroll = Settings.Speed <= 0 ? 0 : Math.Max(0, ContentHeight) / Settings.Speed;
+        double pauses = Settings.HonorPauseCues ? PauseCues.TotalSeconds(Settings.Script) : 0;
+        return scroll + pauses;
+    }
+
+    public void AutoFitSpeed(double targetSeconds)
+    {
+        double pauses = Settings.HonorPauseCues ? PauseCues.TotalSeconds(Settings.Script) : 0;
+        double available = Math.Max(1, targetSeconds - pauses);
+        double height = Math.Max(1, ContentHeight);
+        Settings.Speed = Math.Clamp(height / available, 1, 100);
+        Changed?.Invoke();
     }
 }

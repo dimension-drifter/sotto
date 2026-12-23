@@ -283,8 +283,31 @@ public partial class App : Application
                 case HotkeyHost.PreviousSectionId:
                     _engine.JumpSection(-1, index => Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, index));
                     break;
+                case HotkeyHost.QuickScriptId:
+                    LoadQuickFromClipboard();
+                    break;
             }
         });
+    }
+
+    private void LoadQuickFromClipboard()
+    {
+        if (_engine == null)
+            return;
+        string text = "";
+        try
+        {
+            if (Clipboard.ContainsText())
+                text = Clipboard.GetText();
+        }
+        catch
+        {
+            return;
+        }
+        if (string.IsNullOrWhiteSpace(text))
+            return;
+        _engine.LoadQuickScratchpad(text);
+        QueueSave();
     }
 
     private void OpenSettings()

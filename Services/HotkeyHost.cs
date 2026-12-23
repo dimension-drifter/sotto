@@ -15,6 +15,7 @@ internal sealed class HotkeyHost : IDisposable
     public const int DownId = 6;
     public const int NextSectionId = 7;
     public const int PreviousSectionId = 8;
+    public const int QuickScriptId = 9;
 
     private readonly HwndSource _source;
     private readonly HashSet<int> _registered = new();
@@ -50,6 +51,7 @@ internal sealed class HotkeyHost : IDisposable
         TryRegister(DownId, map.Down);
         TryRegister(NextSectionId, map.NextSection);
         TryRegister(PreviousSectionId, map.PreviousSection);
+        TryRegister(QuickScriptId, map.QuickScript);
         return _failed.Count == 0;
     }
 

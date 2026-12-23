@@ -80,6 +80,25 @@
 
         <Grid x:Name="ReadHost" Grid.Row="0" ClipToBounds="True">
             <Border x:Name="FloatFrame" BorderThickness="1" BorderBrush="#1FFFFFFF" IsHitTestVisible="False" Visibility="Collapsed" />
+            <Grid x:Name="BeatHost" Visibility="Collapsed" Margin="18,0,18,28">
+                <StackPanel VerticalAlignment="Top" Margin="0,28,0,0">
+                    <TextBlock x:Name="BeatBlock"
+                               TextWrapping="Wrap"
+                               SnapsToDevicePixels="True"
+                               UseLayoutRounding="True"
+                               TextOptions.TextFormattingMode="Ideal"
+                               TextOptions.TextRenderingMode="Grayscale"
+                               TextOptions.TextHintingMode="Animated"
+                               RenderTransformOrigin="0.5,0">
+                        <TextBlock.RenderTransform>
+                            <TranslateTransform x:Name="BeatShift" />
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+                    <TextBlock x:Name="NextBeatTitle" Margin="0,12,0,0" Opacity="0.35" TextWrapping="Wrap" FontSize="12" Foreground="#F7F6F2" />
+                    <TextBlock x:Name="BeatCounter" Margin="0,8,0,0" FontFamily="{StaticResource Font.Mono}" FontSize="11" Typography.NumeralAlignment="Tabular" Foreground="#6BF7F6F2" />
+                </StackPanel>
+            </Grid>
+
             <Canvas x:Name="TextCanvas" ClipToBounds="True">
                 <TextBlock x:Name="ScriptBlock"
                            TextWrapping="Wrap"
@@ -114,8 +133,13 @@
                 <Rectangle x:Name="TallyRule" Height="3" Width="0" RadiusX="1.5" RadiusY="1.5" Fill="#D9485B" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
 
-            <Border x:Name="ProgressTrack" Width="3" CornerRadius="1.5" HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="0,12,6,12" Background="#1FFFFFFF" Opacity="0" IsHitTestVisible="False">
+            <Border x:Name="ProgressTrack" Width="3" CornerRadius="1.5" HorizontalAlignment="Right" VerticalAlignment="Stretch" Margin="0,12,6,12" Background="#1FFFFFFF" Opacity="0" Visibility="Collapsed" IsHitTestVisible="False">
                 <Border x:Name="ProgressFill" Width="3" CornerRadius="1.5" VerticalAlignment="Top" Height="0" Background="#D9485B" />
+            </Border>
+            <Border x:Name="ProgressHairline" Height="2" VerticalAlignment="Bottom" HorizontalAlignment="Stretch" Background="#8C2736" IsHitTestVisible="False" RenderTransformOrigin="0,0.5">
+                <Border.RenderTransform>
+                    <ScaleTransform x:Name="ProgressHairScale" ScaleX="0" ScaleY="1" />
+                </Border.RenderTransform>
             </Border>
 
             <Border x:Name="CountdownPill" Width="58" Height="58" CornerRadius="29" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#F00C0C0E" BorderBrush="#1FFFFFFF" BorderThickness="1" Visibility="Collapsed" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
@@ -178,6 +202,12 @@
                     </TransformGroup>
                 </Border.RenderTransform>
                 <StackPanel Orientation="Horizontal">
+                    <Button x:Name="PrevButton" Style="{StaticResource HoverIconButton}" Click="OnPrevClick" ToolTip="Previous beat" Visibility="Collapsed">
+                        <Path Stroke="#F7F6F2" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="12" Height="12" Stretch="Uniform" Data="M8,2 L3,6 L8,10" />
+                    </Button>
+                    <Button x:Name="NextButton" Style="{StaticResource HoverIconButton}" Click="OnNextClick" Margin="3,0,0,0" ToolTip="Next beat" Visibility="Collapsed">
+                        <Path Stroke="#F7F6F2" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="12" Height="12" Stretch="Uniform" Data="M4,2 L9,6 L4,10" />
+                    </Button>
                     <Button x:Name="PlayButton" Style="{StaticResource HoverIconButton}" Click="OnPlayClick" ToolTip="Play or pause">
                         <Path x:Name="PlayGlyph" Fill="#F7F6F2" Stretch="Uniform" Width="13" Height="13" RenderTransformOrigin="0.5,0.5" Data="M4.6,2.6 L4.6,12.4 L12.4,7.5 Z">
                             <Path.RenderTransform>
