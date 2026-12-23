@@ -68,9 +68,9 @@
         </Style>
 
         <Style x:Key="SectionRowButton" TargetType="Button">
-            <Setter Property="Height" Value="28" />
+            <Setter Property="MinHeight" Value="28" />
             <Setter Property="Margin" Value="0,0,0,2" />
-            <Setter Property="Padding" Value="8,0" />
+            <Setter Property="Padding" Value="8,5" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
@@ -122,7 +122,7 @@
             <Canvas x:Name="TextCanvas" ClipToBounds="True">
                 <TextBlock x:Name="ScriptBlock"
                            TextWrapping="Wrap"
-                           Padding="18,28,18,0"
+                           Padding="18,10,18,4"
                            SnapsToDevicePixels="False"
                            UseLayoutRounding="False"
                            TextOptions.TextHintingMode="Animated"
@@ -132,32 +132,6 @@
                     </TextBlock.RenderTransform>
                 </TextBlock>
             </Canvas>
-
-            <Grid x:Name="VoiceCue"
-                  Width="8"
-                  Height="32"
-                  HorizontalAlignment="Left"
-                  VerticalAlignment="Top"
-                  Margin="8,8,0,0"
-                  Visibility="Collapsed"
-                  IsHitTestVisible="False">
-                <Rectangle x:Name="TallyLamp"
-                           Width="6"
-                           Height="6"
-                           RadiusX="1"
-                           RadiusY="1"
-                           Fill="#3A3934"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Top" />
-                <Rectangle x:Name="TallyStem"
-                           Width="2"
-                           Height="0"
-                           Fill="#E04F33"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Top"
-                           Margin="0,8,0,0"
-                           Opacity="0" />
-            </Grid>
 
             <Border x:Name="EyelineTick"
                     Width="2"
@@ -172,6 +146,23 @@
 
             <Rectangle x:Name="TopFade" VerticalAlignment="Top" Height="40" IsHitTestVisible="False" />
             <Rectangle x:Name="BottomFade" VerticalAlignment="Bottom" Height="40" IsHitTestVisible="False" />
+
+            <Border x:Name="TallyRuleHost"
+                    Height="3"
+                    Margin="14,6,14,0"
+                    VerticalAlignment="Top"
+                    HorizontalAlignment="Stretch"
+                    Visibility="Collapsed"
+                    IsHitTestVisible="False">
+                <Rectangle x:Name="TallyRule"
+                           Height="3"
+                           Width="0"
+                           RadiusX="1.5"
+                           RadiusY="1.5"
+                           Fill="#E04F33"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+            </Border>
 
             <Border x:Name="ProgressTrack"
                     Width="3"
@@ -303,7 +294,7 @@
                     BorderBrush="#24FFFFFF"
                     BorderThickness="1"
                     Opacity="0"
-                    MaxHeight="168"
+                    MaxHeight="280"
                     RenderTransformOrigin="0.5,0">
                 <Border.RenderTransform>
                     <TransformGroup>
@@ -312,7 +303,12 @@
                     </TransformGroup>
                 </Border.RenderTransform>
                 <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="8,4,8,6">
+                    <DockPanel x:Name="CueHeader"
+                               DockPanel.Dock="Top"
+                               Margin="8,4,8,6"
+                               Background="Transparent"
+                               Cursor="Hand"
+                               MouseLeftButtonDown="OnCueHeaderClick">
                         <TextBlock x:Name="CueCountLabel"
                                    DockPanel.Dock="Right"
                                    Typography.NumeralAlignment="Tabular"

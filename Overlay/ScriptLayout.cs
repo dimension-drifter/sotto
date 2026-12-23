@@ -74,8 +74,6 @@ internal static class ScriptLayout
         block.LineHeight = Math.Max(settings.FontSize * 1.20, settings.FontSize + settings.LineSpacing);
         block.Foreground = textBrush;
 
-        block.Inlines.Add(new LineBreak());
-
         var body = settings.Script;
         var placeholder = string.IsNullOrWhiteSpace(body);
         if (placeholder)

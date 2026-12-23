@@ -73,7 +73,7 @@ Footer credit `Made by Deepam Tater` opens `https://github.com/dimension-drifter
 - Docked mode: top of the chosen display, left/center/right with 20 px pad
 - Multi-monitor: `SelectedScreenId` then `SelectedScreenIndex`, `EnumDisplayMonitors`, `GetMonitorInfo`, `ClampFloating`
 - Show/hide slides the overlay off the top unless animation is off or the hotkey requested no animation
-- Countdown pill, progress bar, eyeline tick, speaking tally, silence hint, voice cue
+- Countdown pill, progress bar, eyeline tick, speaking tally rule, silence hint, voice cue
 - `TextOptions.TextFormattingMode=Ideal` on the overlay
 
 ## Tray
