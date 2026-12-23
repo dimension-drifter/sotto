@@ -38,7 +38,7 @@ internal static class ScriptLayout
             "cyan" => Color.FromRgb(103, 208, 229),
             "yellow" => Color.FromRgb(242, 206, 91),
             "magenta" => Color.FromRgb(232, 130, 200),
-            _ => Color.FromRgb(243, 235, 221)
+            _ => Color.FromRgb(246, 245, 240)
         };
     }
 
@@ -141,8 +141,9 @@ internal static class ScriptLayout
 
             block.Inlines.Add(new Run(match.Value)
             {
-                FontStyle = FontStyles.Italic,
-                Foreground = cueBrush
+                FontStyle = FontStyles.Normal,
+                Foreground = cueBrush,
+                Background = new SolidColorBrush(Color.FromArgb(40, 246, 245, 240))
             });
             index = match.Index + match.Length;
         }

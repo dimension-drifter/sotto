@@ -73,7 +73,7 @@ public partial class OverlayWindow : Window
             HoverScale.ScaleY = 0.96 + 0.04 * v;
             HoverShift.Y = 6 * (1 - v);
         }, 340, 26);
-        _wave = new WaveformBars(WaveHost, _springs, new SolidColorBrush(Color.FromRgb(196, 90, 58)));
+        _wave = new WaveformBars(WaveHost, _springs, new SolidColorBrush(Color.FromRgb(246, 245, 240)));
         _scrollReveal.Tick += (_, _) =>
         {
             _scrollReveal.Stop();
@@ -209,18 +209,19 @@ public partial class OverlayWindow : Window
         _lastTheme = _engine.Settings.Theme;
 
         var palette = light ? ThemePalette.Light : ThemePalette.Dark;
-        var background = palette.Overlay;
+        var background = Color.FromArgb(230, 13, 13, 12);
         var text = ScriptLayout.ResolveTextColor(_engine.Settings);
-        var backdrop = new LinearGradientBrush(palette.OverlayTop, palette.Overlay, new Point(0, 0), new Point(0, 1));
-        Root.Background = backdrop;
-        Background = new SolidColorBrush(background);
+        var surface = new SolidColorBrush(background);
+        Root.Background = surface;
+        Background = new SolidColorBrush(Color.FromRgb(13, 13, 12));
         FloatFrame.Visibility = _engine.Settings.Floating ? Visibility.Visible : Visibility.Collapsed;
-        FloatFrame.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(32, 28, 27, 24) : Color.FromArgb(36, 255, 255, 255));
-        InnerHairline.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(28, 28, 27, 24) : Color.FromArgb(20, 255, 255, 255));
+        FloatFrame.BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
+        InnerHairline.BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
         ApplyHoverChrome(palette, light);
         ApplyFocalMask();
 
-        Width = _engine.Settings.Width;
+        ReadRow.Height = new GridLength(Math.Max(40, _engine.Settings.Height));
+        Width = OverlayWidthDip();
         if (_sectionsOpen)
         {
             CueHost.Visibility = Visibility.Visible;
@@ -233,47 +234,47 @@ public partial class OverlayWindow : Window
         if (!hoverChrome)
             _hoverShown = false;
         HoverHost.Visibility = _hoverShown && hoverChrome ? Visibility.Visible : Visibility.Collapsed;
-        HoverHost.Background = new SolidColorBrush(Color.FromRgb(34, 28, 23));
+        HoverHost.Background = surface;
         StatusStrip.Visibility = _hoverShown && hoverChrome ? Visibility.Collapsed : Visibility.Visible;
         LipRow.Height = new GridLength(_hoverShown && hoverChrome ? 40 : 24);
         _hoverExtra = 0;
         Height = OverlayHeightDip();
-        CueHost.Background = new SolidColorBrush(background);
-        ScriptBlock.Width = Math.Max(40, _engine.Settings.Width);
+        CueHost.Background = surface;
+        ScriptBlock.Width = Math.Max(40, OverlayWidthDip());
         ScriptLayout.Fill(ScriptBlock, _engine.Settings, new SolidColorBrush(text));
         ScriptBlock.Measure(new Size(ScriptBlock.Width, double.PositiveInfinity));
         _engine.ContentHeight = Math.Max(1, ScriptBlock.DesiredSize.Height);
 
         double readHeight = Math.Max(40, _engine.Settings.Height);
-        ApplyFade(TopFade, _engine.Settings.EnableTopFade, Math.Max(12, readHeight * 0.18), palette.OverlayTop, true);
-        ApplyFade(BottomFade, _engine.Settings.EnableBottomFade, Math.Max(16, readHeight * 0.28), background, false);
-        CueCountLabel.Foreground = new SolidColorBrush(palette.Secondary);
+        ApplyFade(TopFade, _engine.Settings.EnableTopFade, Math.Max(12, readHeight * 0.18), Color.FromRgb(13, 13, 12), true);
+        ApplyFade(BottomFade, _engine.Settings.EnableBottomFade, Math.Max(16, readHeight * 0.28), Color.FromRgb(13, 13, 12), false);
+        CueCountLabel.Foreground = new SolidColorBrush(Color.FromArgb(115, 246, 245, 240));
         if (themeChanged)
             AnimateRestyle();
 
-        ProgressTrack.Background = new SolidColorBrush(palette.Hairline);
+        ProgressTrack.Background = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
         ProgressTrack.Visibility = _engine.Settings.ShowProgressBar ? Visibility.Visible : Visibility.Collapsed;
-        _progressBusyBrush = new SolidColorBrush(Color.FromRgb(196, 90, 58));
-        _progressIdleBrush = new SolidColorBrush(palette.Hairline);
-        _eyelineAccentBrush = new SolidColorBrush(palette.Text);
-        _eyelineVoiceBrush = new SolidColorBrush(palette.Voice);
+        _progressBusyBrush = new SolidColorBrush(Color.FromRgb(45, 212, 191));
+        _progressIdleBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
+        _eyelineAccentBrush = new SolidColorBrush(Color.FromRgb(246, 245, 240));
+        _eyelineVoiceBrush = new SolidColorBrush(Color.FromRgb(45, 212, 191));
         _lastGlyphKey = "";
         EyelineTick.Background = _eyelineAccentBrush;
-        TallyRule.Fill = new SolidColorBrush(palette.Voice);
-        CountdownRing.BorderBrush = new LinearGradientBrush(palette.AccentEnd, palette.Accent, new Point(0, 0), new Point(1, 1));
-        CountdownLabel.Foreground = new SolidColorBrush(palette.Text);
-        CountdownPill.Background = new SolidColorBrush(Color.FromArgb(242, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
-        CountdownPill.BorderBrush = new SolidColorBrush(palette.BorderControl);
-        StatusStrip.Background = new SolidColorBrush(palette.Sidebar);
-        StatusStrip.BorderBrush = new SolidColorBrush(palette.Hairline);
-        StatusText.Foreground = new SolidColorBrush(palette.Secondary);
-        SilenceDot.Fill = new SolidColorBrush(palette.Accent);
-        SilenceHint.Background = new SolidColorBrush(Color.FromArgb(242, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
-        SilenceHint.BorderBrush = new SolidColorBrush(palette.BorderControl);
-        SilenceText.Foreground = new SolidColorBrush(palette.Secondary);
-        SectionPanel.Background = new SolidColorBrush(Color.FromArgb(244, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
-        SectionPanel.BorderBrush = new SolidColorBrush(palette.BorderControl);
-        CueHost.BorderBrush = new SolidColorBrush(palette.Hairline);
+        TallyRule.Fill = new SolidColorBrush(Color.FromRgb(45, 212, 191));
+        CountdownRing.BorderBrush = new SolidColorBrush(Color.FromRgb(45, 212, 191));
+        CountdownLabel.Foreground = new SolidColorBrush(Color.FromRgb(246, 245, 240));
+        CountdownPill.Background = new SolidColorBrush(Color.FromArgb(242, 13, 13, 12));
+        CountdownPill.BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
+        StatusStrip.Background = surface;
+        StatusStrip.BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
+        StatusText.Foreground = new SolidColorBrush(Color.FromArgb(115, 246, 245, 240));
+        SilenceDot.Fill = new SolidColorBrush(Color.FromRgb(229, 169, 60));
+        SilenceHint.Background = new SolidColorBrush(Color.FromArgb(242, 13, 13, 12));
+        SilenceHint.BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
+        SilenceText.Foreground = new SolidColorBrush(Color.FromArgb(115, 246, 245, 240));
+        SectionPanel.Background = new SolidColorBrush(Color.FromArgb(242, 13, 13, 12));
+        SectionPanel.BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
+        CueHost.BorderBrush = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
         ApplyOverlayTips();
 
         ScrollShift.Y = -_engine.Offset;
@@ -368,12 +369,12 @@ public partial class OverlayWindow : Window
 
     private void ApplyHoverChrome(ThemePalette palette, bool light)
     {
-        Resources["HoverBtnHoverBrush"] = new SolidColorBrush(Color.FromRgb(50, 44, 38));
-        Resources["HoverBtnPressBrush"] = new SolidColorBrush(Color.FromRgb(60, 52, 44));
-        HoverBar.Background = new SolidColorBrush(Color.FromArgb(244, 34, 28, 23));
-        HoverBar.BorderBrush = new SolidColorBrush(Color.FromArgb(40, 243, 235, 221));
-        HoverDivider.Fill = new SolidColorBrush(Color.FromArgb(40, 243, 235, 221));
-        var ink = new SolidColorBrush(Color.FromRgb(243, 235, 221));
+        Resources["HoverBtnHoverBrush"] = new SolidColorBrush(Color.FromRgb(42, 42, 40));
+        Resources["HoverBtnPressBrush"] = new SolidColorBrush(Color.FromRgb(52, 52, 48));
+        HoverBar.Background = Brushes.Transparent;
+        HoverBar.BorderBrush = Brushes.Transparent;
+        HoverDivider.Fill = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
+        var ink = new SolidColorBrush(Color.FromRgb(246, 245, 240));
         PlayGlyph.Fill = ink;
         foreach (var child in ((StackPanel)HoverBar.Child).Children)
         {
@@ -417,7 +418,7 @@ public partial class OverlayWindow : Window
 
         if (voice)
         {
-            PlayGlyph.Fill = new SolidColorBrush(_engine.IsVoiceSpeaking ? Color.FromRgb(196, 90, 58) : Color.FromRgb(208, 106, 78));
+            PlayGlyph.Fill = new SolidColorBrush(_engine.IsVoiceSpeaking ? Color.FromRgb(45, 212, 191) : Color.FromRgb(3, 79, 70));
             PlayGlyph.Data = MicGlyphGeometry;
             PlayButton.IsEnabled = false;
             ApplyOverlayTips();
@@ -426,7 +427,7 @@ public partial class OverlayWindow : Window
         }
 
         PlayButton.IsEnabled = true;
-        PlayGlyph.Fill = new SolidColorBrush(busy ? Color.FromRgb(196, 90, 58) : Color.FromRgb(243, 235, 221));
+        PlayGlyph.Fill = new SolidColorBrush(busy ? Color.FromRgb(45, 212, 191) : Color.FromRgb(246, 245, 240));
         PlayGlyph.Data = busy ? PauseGlyphGeometry : PlayGlyphGeometry;
         if (busy != _wasBusy && !_engine.LastActionFromKeyboard && SystemParameters.ClientAreaAnimation)
         {
@@ -539,6 +540,7 @@ public partial class OverlayWindow : Window
     private void UpdateSilenceHint()
     {
         StatusStrip.Visibility = Visibility.Visible;
+        bool warning = _engine.MicrophoneError != null || (_engine.ShowSilenceHint && _engine.Settings.VoiceActivation);
         if (_engine.MicrophoneError != null)
         {
             StatusText.Text = _engine.MicrophoneError.Title + ". " + _engine.MicrophoneError.Message;
@@ -559,7 +561,17 @@ public partial class OverlayWindow : Window
         {
             StatusText.Text = "Armed";
         }
+        StatusDot.Fill = new SolidColorBrush(warning ? Color.FromRgb(229, 169, 60) : Color.FromRgb(45, 212, 191));
+        StatusText.Foreground = new SolidColorBrush(warning ? Color.FromRgb(246, 245, 240) : Color.FromArgb(115, 246, 245, 240));
+        WaveHost.Visibility = warning ? Visibility.Collapsed : Visibility.Visible;
         _wave?.SetLevel(_engine.AudioLevel, _engine.Settings.VoiceActivation || _engine.IsPlaying);
+        if (warning)
+        {
+            Width = OverlayWidthDip();
+            ScriptBlock.Width = Math.Max(40, Width);
+            if (_hwnd != IntPtr.Zero && _engine.IsVisible)
+                Place(false);
+        }
     }
 
     private void UpdateSectionButton()
@@ -783,6 +795,16 @@ public partial class OverlayWindow : Window
 
     private double OverlayHeightDip() =>
         _engine.Settings.Height + (_hoverShown ? 40 : 24) + (_sectionsOpen ? _cueExtra : 0);
+
+    private double OverlayWidthDip()
+    {
+        double width = Math.Max(160, _engine.Settings.Width);
+        bool warning = _engine.MicrophoneError != null || (_engine.ShowSilenceHint && _engine.Settings.VoiceActivation);
+        if (!warning)
+            return width;
+        StatusText.Measure(new Size(double.PositiveInfinity, 24));
+        return Math.Max(width, StatusText.DesiredSize.Width + 48);
+    }
 
     private double MeasureHoverExtra()
     {
@@ -1035,7 +1057,7 @@ public partial class OverlayWindow : Window
         uint dpi = Win32.GetDpiForWindow(_hwnd);
         if (dpi == 0) dpi = 96;
         double scale = dpi / 96.0;
-        w = Math.Max(1, (int)Math.Round(_engine.Settings.Width * scale));
+        w = Math.Max(1, (int)Math.Round(OverlayWidthDip() * scale));
         h = Math.Max(1, (int)Math.Round(OverlayHeightDip() * scale));
 
         if (_engine.Settings.Floating)
@@ -1134,6 +1156,7 @@ public partial class OverlayWindow : Window
         ReadHost.Opacity = armed ? 0 : 1;
         StatusStrip.Opacity = armed ? 0 : 1;
         HoverHost.Opacity = armed ? 0 : 1;
+        InnerHairline.Opacity = armed ? 0 : 1;
     }
 
     private void ApplyFocalMask()
@@ -1144,7 +1167,8 @@ public partial class OverlayWindow : Window
         mask.GradientStops.Add(new GradientStop(Color.FromArgb(255, 255, 255, 255), 0.36));
         mask.GradientStops.Add(new GradientStop(Color.FromArgb(115, 255, 255, 255), 0.72));
         mask.GradientStops.Add(new GradientStop(Color.FromArgb(70, 255, 255, 255), 1));
-        ScriptBlock.OpacityMask = mask;
+        ReadHost.OpacityMask = mask;
+        ScriptBlock.OpacityMask = null;
         ApplyHudState();
     }
 

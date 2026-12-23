@@ -43,10 +43,14 @@ internal static class Win32
 
     public const int DwmwaUseImmersiveDarkMode = 20;
     public const int DwmwaWindowCornerPreference = 33;
+    public const int DwmwaBorderColor = 34;
+    public const int DwmwaCaptionColor = 35;
     public const int DwmwcpDonotround = 1;
     public const int DwmwcpRound = 2;
     public const int DwmwaNcRenderingPolicy = 2;
     public const int DwmncrpDisabled = 1;
+
+    public static int ColorRef(byte r, byte g, byte b) => r | (g << 8) | (b << 16);
 
     public const int MonitorDefaulttonearest = 2;
 

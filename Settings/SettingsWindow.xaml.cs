@@ -66,8 +66,13 @@ public partial class SettingsWindow : Window
         ]);
         ThemeSegment.SetItems(
         [
-            new SegmentedItem { Label = "Paper", Value = "light" },
-            new SegmentedItem { Label = "Ink", Value = "dark" }
+            new SegmentedItem { Label = "Warm Paper", Value = "light" },
+            new SegmentedItem { Label = "Deep Ink", Value = "dark" }
+        ]);
+        ThemeSegmentMore.SetItems(
+        [
+            new SegmentedItem { Label = "Warm Paper", Value = "light" },
+            new SegmentedItem { Label = "Deep Ink", Value = "dark" }
         ]);
         PosSegment.SetItems(
         [
@@ -82,7 +87,11 @@ public partial class SettingsWindow : Window
             HidePasteBadge();
         };
         PreviewKeyDown += OnPreviewKeyDown;
-        SizeChanged += (_, _) => ApplyResponsiveLayout();
+        SizeChanged += (_, _) =>
+        {
+            ApplyResponsiveLayout();
+            ClampPopovers();
+        };
         LayoutPreviewHost.SizeChanged += (_, _) => RefreshPreviews();
         _engine.Changed += OnEngineChanged;
         Loaded += (_, _) =>
@@ -112,6 +121,7 @@ public partial class SettingsWindow : Window
         Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
         int corner = Win32.DwmwcpRound;
         Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaWindowCornerPreference, ref corner, sizeof(int));
+        ApplyPaperChrome(hwnd, _engine.Settings.Theme == "light");
         ApplyCaptureAffinity();
     }
 
@@ -389,8 +399,8 @@ public partial class SettingsWindow : Window
     {
         TopFadePanel.Visibility = TopFadeCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         BottomFadePanel.Visibility = BottomFadeCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        VoiceDetails.Visibility = VoiceCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        ShortcutDetails.Visibility = ShortcutsCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        VoiceDetails.Visibility = Visibility.Visible;
+        ShortcutDetails.Visibility = Visibility.Visible;
         CountdownPanel.Visibility = CountdownCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PosSegment.Visibility = FloatCheck.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
         DockRow.Visibility = Visibility.Collapsed;
@@ -401,6 +411,7 @@ public partial class SettingsWindow : Window
         FontSegment.SelectedValue = _engine.Settings.FontDesign;
         AlignSegment.SelectedValue = _engine.Settings.TextAlignment;
         ThemeSegment.SelectedValue = _engine.Settings.Theme;
+        ThemeSegmentMore.SelectedValue = _engine.Settings.Theme;
         PosSegment.SelectedValue = _engine.Settings.HorizontalAlignment;
         PaintSwatch(ColorTheme, _engine.Settings.TextColor == "theme");
         PaintSwatch(ColorWhite, _engine.Settings.TextColor == "white");
@@ -461,8 +472,24 @@ public partial class SettingsWindow : Window
         PositionPopover.Visibility = tab == "layout" ? Visibility.Visible : Visibility.Collapsed;
         VoicePopover.Visibility = tab is "voice" or "behavior" or "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
         RefreshTiles();
-        if (tab == "voice")
+        ClampPopovers();
+        if (tab is "voice" or "behavior" or "shortcuts")
             Dispatcher.BeginInvoke(UpdateThresholdMarker);
+    }
+
+    private void ClampPopovers()
+    {
+        double canvas = Math.Max(280, ActualWidth - SidebarColumn.Width.Value - 32);
+        double room = Math.Max(240, ActualHeight - 118);
+        StylePopover.MaxWidth = canvas;
+        PositionPopover.MaxWidth = canvas;
+        VoicePopover.MaxWidth = canvas;
+        StylePopover.MaxHeight = room;
+        PositionPopover.MaxHeight = room;
+        VoicePopover.MaxHeight = room;
+        if (StylePopover.Width > canvas) StylePopover.Width = canvas;
+        if (PositionPopover.Width > canvas) PositionPopover.Width = canvas;
+        if (VoicePopover.Width > canvas) VoicePopover.Width = canvas;
     }
 
     private void OnTabClick(object sender, RoutedEventArgs e)
@@ -581,8 +608,31 @@ public partial class SettingsWindow : Window
 
     private string GetEditorText()
     {
-        var range = new TextRange(ScriptEditor.Document.ContentStart, ScriptEditor.Document.ContentEnd);
-        return range.Text.Replace("\r\n", "\n").TrimEnd('\n');
+        var text = new System.Text.StringBuilder();
+        bool first = true;
+        foreach (var block in ScriptEditor.Document.Blocks)
+        {
+            if (block is not Paragraph paragraph)
+                continue;
+            if (!first)
+                text.Append('\n');
+            first = false;
+            foreach (var inline in paragraph.Inlines)
+            {
+                if (inline is Run run)
+                    text.Append(run.Text);
+                else if (inline is InlineUIContainer container && container.Child is Border { Child: TextBlock pill })
+                    text.Append(pill.Text);
+                else if (inline is LineBreak)
+                    text.Append('\n');
+            }
+        }
+        if (text.Length == 0)
+        {
+            var range = new TextRange(ScriptEditor.Document.ContentStart, ScriptEditor.Document.ContentEnd);
+            return range.Text.Replace("\r\n", "\n").TrimEnd('\n');
+        }
+        return text.ToString().Replace("\r\n", "\n").TrimEnd('\n');
     }
 
     private void SetEditorText(string text)
@@ -598,55 +648,137 @@ public partial class SettingsWindow : Window
     private void HighlightCues()
     {
         _highlighting = true;
-        var full = new TextRange(ScriptEditor.Document.ContentStart, ScriptEditor.Document.ContentEnd);
-        full.ApplyPropertyValue(TextElement.FontStyleProperty, FontStyles.Normal);
-        full.ApplyPropertyValue(TextElement.BackgroundProperty, Brushes.Transparent);
-        full.ApplyPropertyValue(TextElement.ForegroundProperty, new SolidColorBrush(_palette.Text));
-        full.ApplyPropertyValue(TextElement.FontWeightProperty, FontWeights.Normal);
-        full.ApplyPropertyValue(TextElement.FontSizeProperty, 18.0);
-
-        string text = full.Text;
-        int lineStart = 0;
-        foreach (string line in text.Replace("\r\n", "\n").Split('\n'))
+        string text = GetEditorText();
+        int caret = CaretOffset();
+        ScriptEditor.Document.Blocks.Clear();
+        string[] lines = text.Replace("\r\n", "\n").Split('\n');
+        foreach (string line in lines)
         {
+            var paragraph = new Paragraph
+            {
+                Margin = new Thickness(0, 0, 0, 10),
+                FontFamily = ScriptEditor.FontFamily,
+                FontSize = 16
+            };
             string trimmed = line.TrimStart();
-            if (trimmed.StartsWith('#'))
+            bool heading = trimmed.StartsWith('#');
+            double size = heading
+                ? (trimmed.StartsWith("###") ? 18.0 : trimmed.StartsWith("##") ? 20.0 : 22.0)
+                : 16.0;
+            int index = 0;
+            foreach (Match match in CuePattern.Matches(line))
             {
-                var start = GetPoint(ScriptEditor.Document.ContentStart, lineStart);
-                var end = GetPoint(ScriptEditor.Document.ContentStart, lineStart + line.Length);
-                if (start != null && end != null)
-                {
-                    var heading = new TextRange(start, end);
-                    heading.ApplyPropertyValue(TextElement.FontWeightProperty, FontWeights.SemiBold);
-                    heading.ApplyPropertyValue(TextElement.FontSizeProperty, trimmed.StartsWith("###") ? 18.0 : trimmed.StartsWith("##") ? 20.0 : 22.0);
-                }
+                if (match.Index > index)
+                    paragraph.Inlines.Add(MakeRun(line[index..match.Index], heading, size));
+                paragraph.Inlines.Add(MakeCuePill(match.Value));
+                index = match.Index + match.Length;
             }
-            else if (CuePattern.IsMatch(trimmed) && trimmed.StartsWith('['))
-            {
-                var start = GetPoint(ScriptEditor.Document.ContentStart, lineStart);
-                var end = GetPoint(ScriptEditor.Document.ContentStart, lineStart + line.Length);
-                if (start != null && end != null)
-                {
-                    var cue = new TextRange(start, end);
-                    cue.ApplyPropertyValue(TextElement.BackgroundProperty, new SolidColorBrush(_palette.Sidebar));
-                }
-            }
-            lineStart += line.Length + 1;
+            if (index < line.Length || line.Length == 0)
+                paragraph.Inlines.Add(MakeRun(index < line.Length ? line[index..] : "", heading, size));
+            ScriptEditor.Document.Blocks.Add(paragraph);
         }
-
-        foreach (Match match in CuePattern.Matches(text))
-        {
-            var start = GetPoint(ScriptEditor.Document.ContentStart, match.Index);
-            var end = GetPoint(ScriptEditor.Document.ContentStart, match.Index + match.Length);
-            if (start == null || end == null)
-                continue;
-            var range = new TextRange(start, end);
-            range.ApplyPropertyValue(TextElement.FontStyleProperty, FontStyles.Italic);
-            range.ApplyPropertyValue(TextElement.ForegroundProperty, new SolidColorBrush(_palette.Tertiary));
-            range.ApplyPropertyValue(TextElement.BackgroundProperty, Brushes.Transparent);
-        }
+        SetCaretOffset(caret);
         _highlighting = false;
     }
+
+    private Run MakeRun(string text, bool heading, double size) => new(text)
+    {
+        Foreground = new SolidColorBrush(_palette.Text),
+        FontFamily = ScriptEditor.FontFamily,
+        FontWeight = heading ? FontWeights.SemiBold : FontWeights.Normal,
+        FontSize = size,
+        FontStyle = FontStyles.Normal
+    };
+
+    private InlineUIContainer MakeCuePill(string cue)
+    {
+        var label = new TextBlock
+        {
+            Text = cue,
+            FontFamily = ScriptEditor.FontFamily,
+            FontSize = 13,
+            FontStyle = FontStyles.Normal,
+            Foreground = new SolidColorBrush(_palette.Secondary),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var pill = new Border
+        {
+            Background = new SolidColorBrush(_palette.Input),
+            CornerRadius = new CornerRadius(9),
+            Padding = new Thickness(8, 1, 8, 2),
+            Margin = new Thickness(0, 0, 0, 0),
+            Child = label
+        };
+        return new InlineUIContainer(pill) { BaselineAlignment = BaselineAlignment.Center };
+    }
+
+    private int CaretOffset()
+    {
+        var caret = ScriptEditor.CaretPosition;
+        int offset = 0;
+        foreach (var block in ScriptEditor.Document.Blocks)
+        {
+            if (block is not Paragraph paragraph)
+                continue;
+            if (caret.CompareTo(paragraph.ContentStart) < 0)
+                return offset;
+            foreach (var inline in paragraph.Inlines)
+            {
+                int length = InlineLength(inline);
+                if (caret.CompareTo(inline.ContentEnd) <= 0)
+                {
+                    if (inline is Run run && caret.CompareTo(run.ContentStart) >= 0)
+                    {
+                        var local = new TextRange(run.ContentStart, caret);
+                        return offset + local.Text.Length;
+                    }
+                    return offset;
+                }
+                offset += length;
+            }
+            offset += 1;
+        }
+        return offset;
+    }
+
+    private void SetCaretOffset(int target)
+    {
+        int offset = 0;
+        foreach (var block in ScriptEditor.Document.Blocks)
+        {
+            if (block is not Paragraph paragraph)
+                continue;
+            foreach (var inline in paragraph.Inlines)
+            {
+                int length = InlineLength(inline);
+                if (target <= offset + length)
+                {
+                    if (inline is Run run)
+                    {
+                        var point = run.ContentStart.GetPositionAtOffset(Math.Max(0, target - offset), LogicalDirection.Forward);
+                        if (point != null)
+                            ScriptEditor.CaretPosition = point;
+                    }
+                    else
+                    {
+                        ScriptEditor.CaretPosition = inline.ElementEnd;
+                    }
+                    return;
+                }
+                offset += length;
+            }
+            offset += 1;
+        }
+        ScriptEditor.CaretPosition = ScriptEditor.Document.ContentEnd;
+    }
+
+    private static int InlineLength(Inline inline) => inline switch
+    {
+        Run run => run.Text.Length,
+        InlineUIContainer { Child: Border { Child: TextBlock pill } } => pill.Text.Length,
+        LineBreak => 1,
+        _ => 0
+    };
 
     private static TextPointer? GetPoint(TextPointer start, int offset)
     {
@@ -761,6 +893,13 @@ public partial class SettingsWindow : Window
         ApplyTheme(ThemeSegment.SelectedValue);
     }
 
+    private void OnThemeSegmentMoreChanged(object? sender, EventArgs e)
+    {
+        if (_loading || string.IsNullOrWhiteSpace(ThemeSegmentMore.SelectedValue))
+            return;
+        ApplyTheme(ThemeSegmentMore.SelectedValue);
+    }
+
     private void ApplyTheme(string theme)
     {
         if (_engine.Settings.Theme == theme)
@@ -770,7 +909,16 @@ public partial class SettingsWindow : Window
         var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
         int dark = theme == "light" ? 0 : 1;
         Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
+        ApplyPaperChrome(hwnd, theme == "light");
         PersistLayout();
+    }
+
+    private void ApplyPaperChrome(IntPtr hwnd, bool light)
+    {
+        var palette = light ? ThemePalette.Light : ThemePalette.Dark;
+        int color = Win32.ColorRef(palette.Window.R, palette.Window.G, palette.Window.B);
+        Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaBorderColor, ref color, sizeof(int));
+        Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaCaptionColor, ref color, sizeof(int));
     }
 
     private void ApplyChrome(bool light)
@@ -813,16 +961,25 @@ public partial class SettingsWindow : Window
         SetBrush("DangerSoftBrush", _palette.DangerSoft);
         SetBrush("VoiceBrush", _palette.Voice);
         SetBrush("Studio.Paper", _palette.Window);
+        SetBrush("Studio.Sidebar", _palette.Sidebar);
         SetBrush("Studio.Linen", _palette.Sidebar);
+        SetBrush("Studio.Elevated", _palette.Elevated);
+        SetBrush("Studio.SubtleFill", _palette.Input);
         SetBrush("Studio.Ink", _palette.Text);
+        SetBrush("Studio.InkSecondary", _palette.Secondary);
+        SetBrush("Studio.InkMuted", _palette.Tertiary);
         SetBrush("Studio.InkSoft", _palette.Secondary);
         SetBrush("Studio.InkMute", _palette.Tertiary);
         SetBrush("Studio.Hairline", _palette.Hairline);
         SetBrush("Studio.HairlineStrong", _palette.BorderControl);
         SetBrush("Studio.Accent", _palette.Accent);
+        SetBrush("Studio.AccentSoft", _palette.AccentSoft);
+        SetBrush("Studio.Danger", _palette.Danger);
         SetBrush("Studio.Input", _palette.Input);
-        SetBrush("ScrollThumbIdleBrush", light ? Color.FromArgb(61, 42, 36, 28) : Color.FromArgb(61, 243, 235, 221));
-        SetBrush("ScrollThumbHoverBrush", light ? Color.FromArgb(122, 42, 36, 28) : Color.FromArgb(122, 243, 235, 221));
+        SetBrush("Studio.Hover", _palette.SurfaceHover);
+        SetBrush("Semantic.Danger", _palette.Danger);
+        SetBrush("ScrollThumbIdleBrush", light ? Color.FromArgb(61, 26, 25, 23) : Color.FromArgb(61, 246, 245, 240));
+        SetBrush("ScrollThumbHoverBrush", light ? Color.FromArgb(122, 26, 25, 23) : Color.FromArgb(122, 246, 245, 240));
         Background = new SolidColorBrush(_palette.Window);
         Foreground = new SolidColorBrush(_palette.Text);
         ScriptEditor.Foreground = new SolidColorBrush(_palette.Text);
@@ -1113,7 +1270,8 @@ public partial class SettingsWindow : Window
     private void RefreshWordCount()
     {
         int words = ScriptSections.WordCount(_engine.Settings.Script);
-        WordCountLabel.Text = words + " words · " + ScriptSections.ReadTimeLabel(words);
+        int cues = ScriptSections.Parse(_engine.Settings.Script).Count;
+        WordCountLabel.Text = words + " words · " + ScriptSections.ReadTimeLabel(words) + " · " + cues + (cues == 1 ? " cue" : " cues");
         if (ScriptTitleLabel != null)
             ScriptTitleLabel.Text = _engine.Settings.ActiveScript().Name;
     }
@@ -1134,7 +1292,7 @@ public partial class SettingsWindow : Window
             sections,
             index => Sotto.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, index),
             _engine.Offset);
-        CueCountLabel.Text = (current + 1) + " / " + sections.Count;
+        CueCountLabel.Text = "";
         _cueSignature = _engine.Settings.Script + "|" + current + "|" + _engine.Settings.Theme;
 
         for (int i = 0; i < sections.Count; i++)
@@ -1144,35 +1302,32 @@ public partial class SettingsWindow : Window
             var button = new Button
             {
                 Style = (Style)FindResource("CueRowButton"),
-                Background = new SolidColorBrush(active ? _palette.Control : Colors.Transparent),
+                Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0)
             };
-            var grid = new Grid();
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var number = new TextBlock
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            var dot = new System.Windows.Shapes.Ellipse
             {
-                Text = (i + 1).ToString(),
-                FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#JetBrains Mono"),
-                FontSize = 11.5,
-                Foreground = new SolidColorBrush(active ? _palette.Accent : _palette.Tertiary),
-                VerticalAlignment = VerticalAlignment.Center
+                Width = 5,
+                Height = 5,
+                Margin = new Thickness(0, 0, 7, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Fill = new SolidColorBrush(active ? _palette.Accent : Colors.Transparent)
             };
             var copy = new TextBlock
             {
                 Text = captured.Title,
-                FontSize = 12.5,
-                FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium,
-                Foreground = new SolidColorBrush(_palette.Text),
+                FontSize = 12,
+                FontWeight = active ? FontWeights.Medium : FontWeights.Normal,
+                Foreground = new SolidColorBrush(active ? _palette.Accent : _palette.Tertiary),
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center
             };
             if (!string.IsNullOrWhiteSpace(captured.Preview))
                 button.ToolTip = captured.Preview;
-            Grid.SetColumn(copy, 1);
-            grid.Children.Add(number);
-            grid.Children.Add(copy);
-            button.Content = grid;
+            row.Children.Add(dot);
+            row.Children.Add(copy);
+            button.Content = row;
             button.Click += (_, _) =>
             {
                 _engine.JumpTo(Sotto.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, captured.StartIndex));
@@ -1541,7 +1696,7 @@ public partial class SettingsWindow : Window
             LayoutOverlayPreviewText.Foreground = new SolidColorBrush(ScriptLayout.ResolveTextColor(settings));
         }
 
-        var fadeColor = settings.Theme == "light" ? Color.FromRgb(242, 240, 234) : Color.FromRgb(22, 22, 20);
+        var fadeColor = Color.FromRgb(13, 13, 12);
         AppearancePreviewTopFade.Visibility = settings.EnableTopFade ? Visibility.Visible : Visibility.Collapsed;
         AppearancePreviewBottomFade.Visibility = settings.EnableBottomFade ? Visibility.Visible : Visibility.Collapsed;
         AppearancePreviewTopFade.Fill = new LinearGradientBrush(fadeColor, Color.FromArgb(0, fadeColor.R, fadeColor.G, fadeColor.B), 90);

@@ -48,7 +48,7 @@ public sealed class ToggleSwitch : CheckBox
         if (IsChecked == true)
         {
             _track.SetResourceReference(Border.BackgroundProperty, "Accent.Tally");
-            _thumb.SetResourceReference(Shape.FillProperty, "Text.Primary");
+            _thumb.SetResourceReference(Shape.FillProperty, "AccentOnSolidBrush");
         }
         else
         {

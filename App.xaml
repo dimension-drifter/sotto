@@ -9,7 +9,7 @@
                 <ResourceDictionary Source="Theme/SottoControls.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <Style TargetType="ToolTip">
-                <Setter Property="Background" Value="{DynamicResource Studio.Linen}" />
+                <Setter Property="Background" Value="{DynamicResource Studio.Elevated}" />
                 <Setter Property="Foreground" Value="{DynamicResource Studio.Ink}" />
                 <Setter Property="BorderBrush" Value="{DynamicResource Studio.Hairline}" />
                 <Setter Property="BorderThickness" Value="1" />

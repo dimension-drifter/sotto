@@ -1,6 +1,6 @@
 # Sotto interface system
 
-Warm Editorial Paper studio and a smoked HUD. Paper is the default. Studio.Dark is warm ink.
+Warm Editorial Paper studio and a smoked HUD. Paper is the default. Studio.Dark is warm ink. Tokens match `internal/sotto-ui-rebuild/tokens.md`.
 
 ## Direction
 
@@ -14,7 +14,9 @@ Spacing: 4, 8, 12, 16, 24.
 
 Radius: inner 6, control 8, popover 12, dock 16. Outer radius equals inner radius plus padding.
 
-Hairline opacity: 14 percent ink on paper, 16 percent cream on warm ink.
+Hairline: Studio.Hairline `#141A1917`. HUD border `#1AFFFFFF`.
+
+Studio.Paper `#FAF9F5`. Studio.Sidebar `#F2F0E8`. Studio.Elevated `#FFFFFF`. Studio.SubtleFill `#EAE7DD`. Studio.Ink `#1A1917`. Studio.Accent `#034F46`. Studio.Danger `#C83E2B`. HUD surface `#E60D0D0C`. HUD warning `#E5A93C`.
 
 Type:
 - EB Garamond for the Sotto wordmark and the script title.
