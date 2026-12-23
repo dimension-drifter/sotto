@@ -179,6 +179,13 @@
                     <Button x:Name="BackButton" Style="{StaticResource HoverIconButton}" Click="OnBackClick" Margin="3,0,0,0">
                         <Path Stroke="#F6F5F0" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent" Width="13" Height="13" Stretch="Uniform" Data="M3.2,6.2 A4.6,4.6 0 1 1 4.1,10.6 M3.2,2.8 L3.2,6.4 L6.8,6.4" />
                     </Button>
+                    <Button x:Name="SpeedDownButton" Style="{StaticResource HoverIconButton}" Click="OnSpeedDownClick" Margin="3,0,0,0">
+                        <Path Stroke="#F6F5F0" StrokeThickness="1.5" StrokeStartLineCap="Round" Width="10" Height="10" Stretch="Uniform" Data="M1,5 L9,5" />
+                    </Button>
+                    <TextBlock x:Name="SpeedLabel" Text="12" FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="#F6F5F0" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" MinWidth="22" TextAlignment="Center" Margin="1,0" />
+                    <Button x:Name="SpeedUpButton" Style="{StaticResource HoverIconButton}" Click="OnSpeedUpClick">
+                        <Path Stroke="#F6F5F0" StrokeThickness="1.5" StrokeStartLineCap="Round" Width="10" Height="10" Stretch="Uniform" Data="M1,5 L9,5 M5,1 L5,9" />
+                    </Button>
                     <Button x:Name="SectionButton" Style="{StaticResource HoverIconButton}" Click="OnSectionClick" Margin="3,0,0,0" Visibility="Collapsed">
                         <Path x:Name="SectionGlyph" Stroke="#F6F5F0" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="13" Height="13" Stretch="Uniform" Data="M2.8,4 L12.2,4 M2.8,7.5 L12.2,7.5 M2.8,11 L8.5,11" />
                     </Button>

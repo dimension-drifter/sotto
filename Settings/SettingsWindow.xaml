@@ -208,7 +208,7 @@
                         </Border>
 
                         <Border x:Name="StylePopover" Width="340" Height="460" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,72" Background="{DynamicResource Studio.Elevated}" BorderBrush="{DynamicResource Studio.Hairline}" BorderThickness="1" CornerRadius="12" Padding="16" Visibility="Collapsed" ClipToBounds="True">
-                            <ScrollViewer x:Name="AppearancePage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer x:Name="AppearancePage" Style="{StaticResource SottoScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
                                 <StackPanel>
                                     <TextBlock Text="Style" FontFamily="{StaticResource Font.Display}" FontSize="20" Margin="0,0,0,12" />
                                     <Border Height="92" Background="{DynamicResource Hud.Surface}" CornerRadius="8" Margin="0,0,0,12" ClipToBounds="True">
@@ -264,7 +264,7 @@
                         </Border>
 
                         <Border x:Name="PositionPopover" Width="360" Height="448" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,72" Background="{DynamicResource Studio.Elevated}" BorderBrush="{DynamicResource Studio.Hairline}" BorderThickness="1" CornerRadius="12" Padding="16" Visibility="Collapsed" ClipToBounds="True">
-                            <ScrollViewer x:Name="LayoutPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer x:Name="LayoutPage" Style="{StaticResource SottoScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
                                 <StackPanel>
                                     <TextBlock Text="Position" FontFamily="{StaticResource Font.Display}" FontSize="20" Margin="0,0,0,12" />
                                     <Grid x:Name="LayoutPreviewHost" Height="100" Margin="0,0,0,12">
@@ -295,7 +295,7 @@
                         </Border>
 
                         <Border x:Name="VoicePopover" Width="400" Height="540" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,72" Background="{DynamicResource Studio.Elevated}" BorderBrush="{DynamicResource Studio.Hairline}" BorderThickness="1" CornerRadius="12" Padding="16" Visibility="Collapsed" ClipToBounds="True">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ScrollViewer x:Name="VoicePageScroll" Style="{StaticResource SottoScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly">
                                 <StackPanel>
                                     <TextBlock Text="Voice and more" FontFamily="{StaticResource Font.Display}" FontSize="20" Margin="0,0,0,12" />
                                     <TextBlock Text="Studio theme" FontSize="12" Foreground="{DynamicResource Studio.InkSecondary}" Margin="0,0,0,6" />
@@ -308,83 +308,77 @@
                                         <ProgressBar x:Name="LevelBar" Height="6" Minimum="0" Maximum="100" VerticalAlignment="Center" Foreground="{DynamicResource Studio.Accent}" />
                                         <Border x:Name="ThresholdMarker" Width="2" Height="12" Background="{DynamicResource Studio.Accent}" HorizontalAlignment="Left" VerticalAlignment="Center" IsHitTestVisible="False" />
                                     </Grid>
-                                    <ScrollViewer x:Name="ShortcutsPage" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
-                                        <StackPanel>
-                                            <DockPanel Margin="0,0,0,10">
-                                                <controls:ToggleSwitch x:Name="ShortcutsCheck" DockPanel.Dock="Right" Checked="OnShortcutsToggle" Unchecked="OnShortcutsToggle" />
-                                                <TextBlock Text="Global shortcuts" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                            <StackPanel x:Name="ShortcutDetails">
-                                                <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutPlayBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="play"><TextBlock x:Name="ShortcutPlayLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Play or pause" VerticalAlignment="Center" /></DockPanel>
-                                                <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutHideBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="hide"><TextBlock x:Name="ShortcutHideLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Show or hide" VerticalAlignment="Center" /></DockPanel>
-                                                <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutSlowerBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="slower"><TextBlock x:Name="ShortcutSlowerLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Slow down" VerticalAlignment="Center" /></DockPanel>
-                                                <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutFasterBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="faster"><TextBlock x:Name="ShortcutFasterLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Speed up" VerticalAlignment="Center" /></DockPanel>
-                                                <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutUpBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="up"><TextBlock x:Name="ShortcutUpLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Scroll up" VerticalAlignment="Center" /></DockPanel>
-                                                <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutDownBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="down"><TextBlock x:Name="ShortcutDownLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Scroll down" VerticalAlignment="Center" /></DockPanel>
-                                                <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutNextBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="next"><TextBlock x:Name="ShortcutNextLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Next section" VerticalAlignment="Center" /></DockPanel>
-                                                <DockPanel Margin="0,0,0,6"><Button x:Name="ShortcutPreviousBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="previous"><TextBlock x:Name="ShortcutPreviousLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Previous section" VerticalAlignment="Center" /></DockPanel>
-                                                <TextBlock x:Name="ShortcutCaptureHint" FontSize="12" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,4,0,2" />
-                                                <TextBlock x:Name="HotkeyStatus" FontSize="12" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,10" />
-                                                <DockPanel Margin="0,0,0,4"><TextBlock x:Name="IncrementValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Speed increment" /></DockPanel>
-                                                <Slider x:Name="IncrementSlider" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnIncrement" Margin="0,0,0,10" />
-                                                <DockPanel Margin="0,0,0,4"><TextBlock x:Name="ScrollAmountValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Scroll amount" /></DockPanel>
-                                                <Slider x:Name="ScrollAmountSlider" Minimum="10" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OnScrollAmount" Margin="0,0,0,12" />
+                                    <StackPanel x:Name="ShortcutsPage">
+                                        <DockPanel Margin="0,0,0,10">
+                                            <controls:ToggleSwitch x:Name="ShortcutsCheck" DockPanel.Dock="Right" Checked="OnShortcutsToggle" Unchecked="OnShortcutsToggle" />
+                                            <TextBlock Text="Global shortcuts" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <StackPanel x:Name="ShortcutDetails">
+                                            <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutPlayBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="play"><TextBlock x:Name="ShortcutPlayLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Play or pause" VerticalAlignment="Center" /></DockPanel>
+                                            <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutHideBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="hide"><TextBlock x:Name="ShortcutHideLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Show or hide" VerticalAlignment="Center" /></DockPanel>
+                                            <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutSlowerBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="slower"><TextBlock x:Name="ShortcutSlowerLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Slow down" VerticalAlignment="Center" /></DockPanel>
+                                            <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutFasterBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="faster"><TextBlock x:Name="ShortcutFasterLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Speed up" VerticalAlignment="Center" /></DockPanel>
+                                            <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutUpBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="up"><TextBlock x:Name="ShortcutUpLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Scroll up" VerticalAlignment="Center" /></DockPanel>
+                                            <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutDownBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="down"><TextBlock x:Name="ShortcutDownLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Scroll down" VerticalAlignment="Center" /></DockPanel>
+                                            <DockPanel Margin="0,0,0,8"><Button x:Name="ShortcutNextBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="next"><TextBlock x:Name="ShortcutNextLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Next section" VerticalAlignment="Center" /></DockPanel>
+                                            <DockPanel Margin="0,0,0,6"><Button x:Name="ShortcutPreviousBtn" DockPanel.Dock="Right" Style="{StaticResource KeycapButton}" Click="OnShortcutClick" Tag="previous"><TextBlock x:Name="ShortcutPreviousLabel" FontFamily="{StaticResource Font.Mono}" FontSize="11.5" /></Button><TextBlock Text="Previous section" VerticalAlignment="Center" /></DockPanel>
+                                            <TextBlock x:Name="ShortcutCaptureHint" FontSize="12" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,4,0,2" />
+                                            <TextBlock x:Name="HotkeyStatus" FontSize="12" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,10" />
+                                            <DockPanel Margin="0,0,0,4"><TextBlock x:Name="IncrementValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Speed increment" /></DockPanel>
+                                            <Slider x:Name="IncrementSlider" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnIncrement" Margin="0,0,0,10" />
+                                            <DockPanel Margin="0,0,0,4"><TextBlock x:Name="ScrollAmountValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Scroll amount" /></DockPanel>
+                                            <Slider x:Name="ScrollAmountSlider" Minimum="10" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" ValueChanged="OnScrollAmount" Margin="0,0,0,12" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel x:Name="VoicePage">
+                                        <DockPanel Margin="0,0,0,10">
+                                            <controls:ToggleSwitch x:Name="VoiceCheck" DockPanel.Dock="Right" Checked="OnVoiceToggle" Unchecked="OnVoiceToggle" />
+                                            <TextBlock Text="Voice activation" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <ComboBox x:Name="MicBox" SelectionChanged="OnMicChanged" Margin="0,0,0,8" />
+                                        <TextBlock x:Name="MicStatusText" FontSize="12" Foreground="{DynamicResource Studio.InkSecondary}" Margin="0,0,0,8" TextWrapping="Wrap" Visibility="Collapsed" />
+                                        <DockPanel Margin="0,0,0,10">
+                                            <controls:ToggleSwitch x:Name="GlowCheck" DockPanel.Dock="Right" Checked="OnGlowToggle" Unchecked="OnGlowToggle" />
+                                            <TextBlock Text="Speaking tally" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <Border x:Name="VoiceDetails">
+                                            <StackPanel>
+                                                <DockPanel Margin="0,0,0,4"><TextBlock x:Name="ThresholdValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Detection threshold" /></DockPanel>
+                                                <Slider x:Name="ThresholdSlider" Minimum="0" Maximum="0.1" TickFrequency="0.005" IsSnapToTickEnabled="True" ValueChanged="OnThreshold" Margin="0,0,0,10" />
+                                                <TextBlock x:Name="MicHelp" FontSize="12" Foreground="{DynamicResource Studio.InkMuted}" TextWrapping="Wrap" Margin="0,0,0,0" Text="Windows desktop apps use the microphone privacy switch. If the meter stays at zero, allow desktop apps in Settings, Privacy and security, Microphone." />
+                                                <Button Content="Open microphone privacy" Style="{StaticResource TactileButton}" HorizontalAlignment="Left" Margin="0,10,0,12" Click="OnOpenMicSettings" />
                                             </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel x:Name="BehaviorPage">
+                                        <DockPanel Margin="0,0,0,4"><TextBlock x:Name="SpeedValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Scroll speed" /></DockPanel>
+                                        <Slider x:Name="SpeedSlider" Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSpeed" Margin="0,0,0,10" />
+                                        <DockPanel Margin="0,0,0,8">
+                                            <controls:ToggleSwitch x:Name="CountdownCheck" DockPanel.Dock="Right" Checked="OnCountdownToggle" Unchecked="OnCountdownToggle" />
+                                            <TextBlock Text="Countdown before play" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <StackPanel x:Name="CountdownPanel" Margin="0,0,0,10">
+                                            <DockPanel Margin="0,0,0,4"><TextBlock x:Name="CountdownValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Seconds" /></DockPanel>
+                                            <Slider x:Name="CountdownSlider" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnCountdownSeconds" />
                                         </StackPanel>
-                                    </ScrollViewer>
-                                    <ScrollViewer x:Name="VoicePage" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
-                                        <StackPanel>
-                                            <DockPanel Margin="0,0,0,10">
-                                                <controls:ToggleSwitch x:Name="VoiceCheck" DockPanel.Dock="Right" Checked="OnVoiceToggle" Unchecked="OnVoiceToggle" />
-                                                <TextBlock Text="Voice activation" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                            <ComboBox x:Name="MicBox" SelectionChanged="OnMicChanged" Margin="0,0,0,8" />
-                                            <TextBlock x:Name="MicStatusText" FontSize="12" Foreground="{DynamicResource Studio.InkSecondary}" Margin="0,0,0,8" TextWrapping="Wrap" Visibility="Collapsed" />
-                                            <DockPanel Margin="0,0,0,10">
-                                                <controls:ToggleSwitch x:Name="GlowCheck" DockPanel.Dock="Right" Checked="OnGlowToggle" Unchecked="OnGlowToggle" />
-                                                <TextBlock Text="Speaking tally" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                            <Border x:Name="VoiceDetails">
-                                                <StackPanel>
-                                                    <DockPanel Margin="0,0,0,4"><TextBlock x:Name="ThresholdValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Detection threshold" /></DockPanel>
-                                                    <Slider x:Name="ThresholdSlider" Minimum="0" Maximum="0.1" TickFrequency="0.005" IsSnapToTickEnabled="True" ValueChanged="OnThreshold" Margin="0,0,0,10" />
-                                                    <TextBlock x:Name="MicHelp" FontSize="12" Foreground="{DynamicResource Studio.InkMuted}" TextWrapping="Wrap" Margin="0,0,0,0" Text="Windows desktop apps use the microphone privacy switch. If the meter stays at zero, allow desktop apps in Settings, Privacy and security, Microphone." />
-                                                    <Button Content="Open microphone privacy" Style="{StaticResource TactileButton}" HorizontalAlignment="Left" Margin="0,10,0,12" Click="OnOpenMicSettings" />
-                                                </StackPanel>
-                                            </Border>
-                                        </StackPanel>
-                                    </ScrollViewer>
-                                    <ScrollViewer x:Name="BehaviorPage" VerticalScrollBarVisibility="Disabled" HorizontalScrollBarVisibility="Disabled">
-                                        <StackPanel>
-                                            <DockPanel Margin="0,0,0,4"><TextBlock x:Name="SpeedValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Scroll speed" /></DockPanel>
-                                            <Slider x:Name="SpeedSlider" Minimum="1" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnSpeed" Margin="0,0,0,10" />
-                                            <DockPanel Margin="0,0,0,8">
-                                                <controls:ToggleSwitch x:Name="CountdownCheck" DockPanel.Dock="Right" Checked="OnCountdownToggle" Unchecked="OnCountdownToggle" />
-                                                <TextBlock Text="Countdown before play" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                            <StackPanel x:Name="CountdownPanel" Margin="0,0,0,10">
-                                                <DockPanel Margin="0,0,0,4"><TextBlock x:Name="CountdownValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Seconds" /></DockPanel>
-                                                <Slider x:Name="CountdownSlider" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnCountdownSeconds" />
-                                            </StackPanel>
-                                            <DockPanel Margin="0,0,0,8">
-                                                <controls:ToggleSwitch x:Name="HoverPauseCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
-                                                <TextBlock Text="Pause on hover" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                            <DockPanel Margin="0,0,0,8">
-                                                <controls:ToggleSwitch x:Name="HoverControlsCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
-                                                <TextBlock Text="Show controls on hover" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                            <DockPanel Margin="0,0,0,8">
-                                                <controls:ToggleSwitch x:Name="ProgressCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
-                                                <TextBlock Text="Show progress bar" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                            <DockPanel Margin="0,0,0,8">
-                                                <controls:ToggleSwitch x:Name="CaptureCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
-                                                <TextBlock Text="Hide from screen recordings" VerticalAlignment="Center" />
-                                            </DockPanel>
-                                            <TextBlock x:Name="CaptureStatusLabel" FontSize="12" Foreground="{DynamicResource Studio.InkMuted}" TextWrapping="Wrap" Margin="0,0,0,12" />
-                                        </StackPanel>
-                                    </ScrollViewer>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <controls:ToggleSwitch x:Name="HoverPauseCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
+                                            <TextBlock Text="Pause on hover" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <controls:ToggleSwitch x:Name="HoverControlsCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
+                                            <TextBlock Text="Show controls on hover" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <controls:ToggleSwitch x:Name="ProgressCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
+                                            <TextBlock Text="Show progress bar" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <controls:ToggleSwitch x:Name="CaptureCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
+                                            <TextBlock Text="Hide from screen recordings" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <TextBlock x:Name="CaptureStatusLabel" FontSize="12" Foreground="{DynamicResource Studio.InkMuted}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                    </StackPanel>
                                 </StackPanel>
                             </ScrollViewer>
                         </Border>

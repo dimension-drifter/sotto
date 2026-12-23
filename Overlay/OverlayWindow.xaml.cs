@@ -177,6 +177,7 @@ public partial class OverlayWindow : Window
         ScrollShift.Y = -_engine.Offset;
         UpdateProgress();
         UpdatePlayGlyph();
+        UpdateHoverSpeed();
         UpdateHoverBar();
         UpdateCountdown();
         UpdateSilenceHint();
@@ -280,6 +281,7 @@ public partial class OverlayWindow : Window
         ScrollShift.Y = -_engine.Offset;
         UpdateProgress();
         UpdatePlayGlyph();
+        UpdateHoverSpeed();
         UpdateHoverBar();
         UpdateCountdown();
         UpdateSilenceHint();
@@ -376,6 +378,7 @@ public partial class OverlayWindow : Window
         HoverDivider.Fill = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
         var ink = new SolidColorBrush(Color.FromRgb(246, 245, 240));
         PlayGlyph.Fill = ink;
+        SpeedLabel.Foreground = ink;
         foreach (var child in ((StackPanel)HoverBar.Child).Children)
         {
             if (child is Button button && button.Content is Path path)
@@ -400,6 +403,8 @@ public partial class OverlayWindow : Window
         bool hide = _engine.Settings.HideFromScreenRecording;
         PlayButton.ToolTip = hide ? null : (_engine.Settings.VoiceActivation ? "Voice activation is on" : ((_engine.IsPlaying || _engine.IsCountingDown) ? "Pause" : "Play"));
         BackButton.ToolTip = hide ? null : "Scroll back a few lines";
+        SpeedDownButton.ToolTip = hide ? null : "Slow down";
+        SpeedUpButton.ToolTip = hide ? null : "Speed up";
         SectionButton.ToolTip = hide ? null : "Jump to a cue";
         StopButton.ToolTip = hide ? null : "Stop and open Settings";
         SettingsButton.ToolTip = hide ? null : "Open Settings";
@@ -689,6 +694,19 @@ public partial class OverlayWindow : Window
 
     private void OnPlayClick(object sender, RoutedEventArgs e) => _engine.TogglePlay(fromKeyboard: false);
     private void OnBackClick(object sender, RoutedEventArgs e) => _engine.ScrollBack();
+    private void OnSpeedDownClick(object sender, RoutedEventArgs e)
+    {
+        _engine.DecreaseSpeed();
+        UpdateHoverSpeed();
+        _onLayoutSaved();
+    }
+    private void OnSpeedUpClick(object sender, RoutedEventArgs e)
+    {
+        _engine.IncreaseSpeed();
+        UpdateHoverSpeed();
+        _onLayoutSaved();
+    }
+    private void UpdateHoverSpeed() => SpeedLabel.Text = ((int)_engine.Settings.Speed).ToString();
     private void OnSettingsClick(object sender, RoutedEventArgs e) => _openSettings();
 
     private void OnStopClick(object sender, RoutedEventArgs e)
