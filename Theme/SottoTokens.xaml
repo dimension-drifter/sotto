@@ -16,6 +16,7 @@
     <Color x:Key="Studio.InkMuted.Color">#95928B</Color>
     <Color x:Key="Studio.Hairline.Color">#16171719</Color>
     <Color x:Key="Studio.HairlineStrong.Color">#29171719</Color>
+    <Color x:Key="Studio.Divider.Color">#59171719</Color>
     <Color x:Key="Studio.Accent.Color">#8C2736</Color>
     <Color x:Key="Studio.AccentHover.Color">#741E2B</Color>
     <Color x:Key="Studio.AccentSoft.Color">#148C2736</Color>
@@ -34,6 +35,7 @@
     <Color x:Key="Studio.Dark.InkMuted.Color">#7A7872</Color>
     <Color x:Key="Studio.Dark.Hairline.Color">#16F3F2EE</Color>
     <Color x:Key="Studio.Dark.HairlineStrong.Color">#29F3F2EE</Color>
+    <Color x:Key="Studio.Dark.Divider.Color">#59F3F2EE</Color>
     <Color x:Key="Studio.Dark.Accent.Color">#C44558</Color>
     <Color x:Key="Studio.Dark.AccentHover.Color">#D45668</Color>
     <Color x:Key="Studio.Dark.AccentSoft.Color">#33C44558</Color>
@@ -64,6 +66,7 @@
     <SolidColorBrush x:Key="Studio.InkMute" Color="{StaticResource Studio.InkMuted.Color}" />
     <SolidColorBrush x:Key="Studio.Hairline" Color="{StaticResource Studio.Hairline.Color}" />
     <SolidColorBrush x:Key="Studio.HairlineStrong" Color="{StaticResource Studio.HairlineStrong.Color}" />
+    <SolidColorBrush x:Key="Studio.Divider" Color="{StaticResource Studio.Divider.Color}" />
     <SolidColorBrush x:Key="Studio.Accent" Color="{StaticResource Studio.Accent.Color}" />
     <SolidColorBrush x:Key="Studio.AccentHover" Color="{StaticResource Studio.AccentHover.Color}" />
     <SolidColorBrush x:Key="Studio.AccentSoft" Color="{StaticResource Studio.AccentSoft.Color}" />

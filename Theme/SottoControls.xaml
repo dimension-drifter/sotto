@@ -86,24 +86,26 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ScrollViewer">
-                    <Grid>
+                    <Grid ClipToBounds="True">
                         <ScrollContentPresenter x:Name="PART_ScrollContentPresenter"
                                                 Margin="{TemplateBinding Padding}"
+                                                Content="{TemplateBinding Content}"
+                                                ContentTemplate="{TemplateBinding ContentTemplate}"
                                                 CanContentScroll="{TemplateBinding CanContentScroll}"
                                                 CanHorizontallyScroll="False"
-                                                CanVerticallyScroll="False" />
+                                                CanVerticallyScroll="True" />
                         <ScrollBar x:Name="PART_VerticalScrollBar"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Stretch"
                                    Style="{StaticResource SottoScrollBar}"
-                                   Opacity="0.55"
+                                   Opacity="0"
                                    Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
                         <ScrollBar x:Name="PART_HorizontalScrollBar"
                                    HorizontalAlignment="Stretch"
                                    VerticalAlignment="Bottom"
                                    Orientation="Horizontal"
                                    Style="{StaticResource SottoScrollBar}"
-                                   Opacity="0.55"
+                                   Opacity="0"
                                    Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}" />
                     </Grid>
                     <ControlTemplate.Triggers>

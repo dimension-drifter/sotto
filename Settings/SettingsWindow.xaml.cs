@@ -250,46 +250,12 @@ public partial class SettingsWindow : Window
     private void PlaceClearOfOverlay()
     {
         var work = SystemParameters.WorkArea;
-        OverlayBand(work, out double overlayTop, out double overlayBottom);
-        double below = work.Bottom - overlayBottom - 8;
-        double above = overlayTop - work.Top - 8;
-        double top;
-        double available;
-        if (below >= 480)
-        {
-            top = overlayBottom + 8;
-            available = below;
-        }
-        else if (above >= 480)
-        {
-            available = above;
-            top = overlayTop - Math.Min(Height, available) - 8;
-        }
-        else
-        {
-            available = Math.Max(380, work.Height - 16);
-            top = work.Top + Math.Max(8, (work.Height - Math.Min(Height, available)) / 2);
-        }
-
         MinWidth = Math.Min(460, Math.Max(360, work.Width - 16));
-        MinHeight = Math.Min(380, available);
+        MinHeight = Math.Min(380, work.Height - 16);
         Width = Math.Min(980, Math.Max(MinWidth, work.Width - 16));
-        Height = Math.Min(Math.Max(700, MinHeight), available);
+        Height = Math.Min(700, work.Height - 16);
         Left = work.Left + Math.Max(0, (work.Width - Width) / 2);
-        Top = Math.Max(work.Top + 8, Math.Min(top, work.Bottom - Height - 8));
-    }
-
-    private void OverlayBand(Rect work, out double overlayTop, out double overlayBottom)
-    {
-        if (_engine.Settings.Floating)
-        {
-            overlayTop = _engine.Settings.FloatTop ?? work.Top + Math.Max(0, (work.Height - _engine.Settings.Height) / 3);
-            overlayBottom = overlayTop + _engine.Settings.Height;
-            return;
-        }
-
-        overlayTop = work.Top;
-        overlayBottom = work.Top + _engine.Settings.Height;
+        Top = work.Top + Math.Max(8, (work.Height - Height) / 2);
     }
 
     private void OnEngineChanged()
@@ -476,6 +442,7 @@ public partial class SettingsWindow : Window
         PaintDockButtons(tab);
         RefreshTiles();
         ClampPopovers();
+        Dispatcher.BeginInvoke(ClampPopovers, DispatcherPriority.Loaded);
         if (tab is "voice" or "behavior" or "shortcuts")
             Dispatcher.BeginInvoke(UpdateThresholdMarker);
     }
@@ -483,16 +450,31 @@ public partial class SettingsWindow : Window
     private void ClampPopovers()
     {
         double canvas = Math.Max(280, ActualWidth - SidebarColumn.Width.Value - 32);
-        double room = Math.Max(240, ActualHeight - 118);
-        StylePopover.MaxWidth = canvas;
-        PositionPopover.MaxWidth = canvas;
-        VoicePopover.MaxWidth = canvas;
-        StylePopover.MaxHeight = room;
-        PositionPopover.MaxHeight = room;
-        VoicePopover.MaxHeight = room;
-        if (StylePopover.Width > canvas) StylePopover.Width = canvas;
-        if (PositionPopover.Width > canvas) PositionPopover.Width = canvas;
-        if (VoicePopover.Width > canvas) VoicePopover.Width = canvas;
+        double room = Math.Max(240, ActualHeight - 100);
+        FitPopover(StylePopover, AppearancePage, canvas, room);
+        FitPopover(PositionPopover, LayoutPage, canvas, room);
+        FitPopover(VoicePopover, VoicePageScroll, canvas, room);
+    }
+
+    private static void FitPopover(Border popover, ScrollViewer scroll, double canvas, double room)
+    {
+        popover.MaxWidth = canvas;
+        popover.MaxHeight = room;
+        if (popover.Width > canvas)
+            popover.Width = canvas;
+        if (popover.Visibility != Visibility.Visible)
+            return;
+        double inner = Math.Max(80, popover.Width - popover.Padding.Left - popover.Padding.Right - popover.BorderThickness.Left - popover.BorderThickness.Right);
+        if (scroll.Content is FrameworkElement content)
+        {
+            content.Measure(new Size(inner, double.PositiveInfinity));
+            double desired = content.DesiredSize.Height + popover.Padding.Top + popover.Padding.Bottom + popover.BorderThickness.Top + popover.BorderThickness.Bottom;
+            double next = desired < 200 ? room : Math.Min(room, Math.Ceiling(desired));
+            if (Math.Abs(popover.Height - next) > 0.5)
+                popover.Height = next;
+        }
+        else
+            popover.Height = room;
     }
 
     private void OnTabClick(object sender, RoutedEventArgs e)
@@ -975,6 +957,7 @@ public partial class SettingsWindow : Window
         SetBrush("Studio.InkMute", _palette.Tertiary);
         SetBrush("Studio.Hairline", _palette.Hairline);
         SetBrush("Studio.HairlineStrong", _palette.BorderControl);
+        SetBrush("Studio.Divider", light ? Color.FromArgb(89, 23, 23, 25) : Color.FromArgb(89, 243, 242, 238));
         SetBrush("Studio.Accent", _palette.Accent);
         SetBrush("Studio.AccentSoft", _palette.AccentSoft);
         SetBrush("Studio.Danger", _palette.Danger);
@@ -1093,6 +1076,15 @@ public partial class SettingsWindow : Window
         SelectTab(VoicePopover.Visibility == Visibility.Visible ? "script" : "voice");
 
     private void OnClosePopover(object sender, RoutedEventArgs e) => SelectTab("script");
+
+    private void OnScriptMenu(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.ContextMenu == null)
+            return;
+        button.ContextMenu.PlacementTarget = button;
+        button.ContextMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        button.ContextMenu.IsOpen = true;
+    }
 
     private void ShowPopover(Border popover, ScaleTransform scale, TranslateTransform shift, bool open, bool animate)
     {
@@ -1411,6 +1403,7 @@ public partial class SettingsWindow : Window
             row.Children.Add(dot);
             row.Children.Add(copy);
             button.Content = row;
+            button.Margin = new Thickness(0, 0, 0, 2);
             button.Click += (_, _) =>
             {
                 _engine.JumpTo(Sotto.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, captured.StartIndex));
