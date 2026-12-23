@@ -348,8 +348,8 @@ public partial class App : Application
     private void ApplyMenuTheme(Forms.ContextMenuStrip menu)
     {
         bool light = _engine?.Settings.Theme == "light";
-        var back = light ? System.Drawing.Color.FromArgb(255, 255, 255) : System.Drawing.Color.FromArgb(24, 28, 34);
-        var text = light ? System.Drawing.Color.FromArgb(20, 22, 26) : System.Drawing.Color.FromArgb(242, 244, 247);
+        var back = light ? System.Drawing.Color.FromArgb(255, 255, 255) : System.Drawing.Color.FromArgb(18, 24, 34);
+        var text = light ? System.Drawing.Color.FromArgb(16, 22, 30) : System.Drawing.Color.FromArgb(236, 241, 247);
         menu.Renderer = new QuietMenuRenderer(light);
         menu.BackColor = back;
         menu.ForeColor = text;
@@ -364,7 +364,7 @@ public partial class App : Application
 
         ApplyMenuTheme(menu);
         bool light = _engine.Settings.Theme == "light";
-        var text = light ? System.Drawing.Color.FromArgb(20, 22, 26) : System.Drawing.Color.FromArgb(242, 244, 247);
+        var text = light ? System.Drawing.Color.FromArgb(16, 22, 30) : System.Drawing.Color.FromArgb(236, 241, 247);
 
         menu.Items.Add(MenuItem(_engine.IsVisible ? "Hide Sotto" : "Show Sotto", MenuGlyph.Eye, text, (_, _) => _engine.ToggleVisible()));
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -457,7 +457,7 @@ public partial class App : Application
             return cached;
 
         bool light = _engine?.Settings.Theme == "light";
-        var ink = light ? System.Drawing.Color.FromArgb(255, 20, 22, 26) : System.Drawing.Color.FromArgb(255, 242, 244, 247);
+        var ink = light ? System.Drawing.Color.FromArgb(255, 16, 22, 30) : System.Drawing.Color.FromArgb(255, 236, 241, 247);
         var bmp = new System.Drawing.Bitmap(16, 16);
         using var g = System.Drawing.Graphics.FromImage(bmp);
         g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -529,7 +529,7 @@ public partial class App : Application
 
         protected override void OnRenderToolStripBorder(Forms.ToolStripRenderEventArgs e)
         {
-            var border = _light ? System.Drawing.Color.FromArgb(41, 24, 23, 21) : System.Drawing.Color.FromArgb(31, 255, 255, 255);
+            var border = _light ? System.Drawing.Color.FromArgb(36, 16, 22, 30) : System.Drawing.Color.FromArgb(32, 255, 255, 255);
             using var pen = new System.Drawing.Pen(border);
             e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
         }
@@ -539,9 +539,9 @@ public partial class App : Application
     {
         private readonly bool _light;
         public QuietMenuColors(bool light) => _light = light;
-        private System.Drawing.Color Back => _light ? System.Drawing.Color.FromArgb(255, 255, 255) : System.Drawing.Color.FromArgb(24, 28, 34);
-        private System.Drawing.Color Hover => _light ? System.Drawing.Color.FromArgb(232, 231, 226) : System.Drawing.Color.FromArgb(36, 41, 50);
-        private System.Drawing.Color Line => _light ? System.Drawing.Color.FromArgb(34, 20, 22, 26) : System.Drawing.Color.FromArgb(30, 255, 255, 255);
+        private System.Drawing.Color Back => _light ? System.Drawing.Color.FromArgb(255, 255, 255) : System.Drawing.Color.FromArgb(18, 24, 34);
+        private System.Drawing.Color Hover => _light ? System.Drawing.Color.FromArgb(228, 235, 242) : System.Drawing.Color.FromArgb(32, 40, 54);
+        private System.Drawing.Color Line => _light ? System.Drawing.Color.FromArgb(36, 16, 22, 30) : System.Drawing.Color.FromArgb(32, 255, 255, 255);
         public override System.Drawing.Color MenuBorder => Line;
         public override System.Drawing.Color ToolStripDropDownBackground => Back;
         public override System.Drawing.Color ImageMarginGradientBegin => Back;

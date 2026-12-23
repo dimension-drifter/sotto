@@ -9,8 +9,8 @@
         MaxWidth="380"
         WindowStartupLocation="CenterOwner"
         FontFamily="Segoe UI Variable Text, Segoe UI"
-        Background="#0E1014"
-        Foreground="#F2F4F7"
+        Background="#0A0D12"
+        Foreground="#ECF1F7"
         UseLayoutRounding="True">
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="0"
@@ -19,9 +19,9 @@
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
     <Window.Resources>
-        <SolidColorBrush x:Key="DialogHoverBrush" Color="#1D2128" />
-        <SolidColorBrush x:Key="DialogBorderBrush" Color="#1EFFFFFF" />
-        <SolidColorBrush x:Key="DialogFocusBrush" Color="#E86A4A" />
+        <SolidColorBrush x:Key="DialogHoverBrush" Color="#181F2A" />
+        <SolidColorBrush x:Key="DialogBorderBrush" Color="#20FFFFFF" />
+        <SolidColorBrush x:Key="DialogFocusBrush" Color="#6EB6FF" />
 
         <Style x:Key="DialogFocusRing" TargetType="Control">
             <Setter Property="Template">
@@ -137,7 +137,7 @@
     <Border x:Name="Frame"
             BorderBrush="#1FFFFFFF"
             BorderThickness="1"
-            Background="#141312"
+            Background="#10141C"
             Padding="20"
             MinWidth="340"
             RenderTransformOrigin="0.5,0.5">
@@ -146,11 +146,11 @@
         </Border.RenderTransform>
         <StackPanel>
             <TextBlock x:Name="TitleLabel" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
-            <TextBlock x:Name="BodyLabel" FontSize="13" LineHeight="19" TextWrapping="Wrap" MaxWidth="320" Foreground="#B2ADA5" Margin="0,0,0,16" />
-            <TextBox x:Name="NameBox" Style="{StaticResource DialogInputBox}" Visibility="Collapsed" Margin="0,0,0,16" Background="#0F0E0D" Foreground="#F3F1EC" CaretBrush="#F3F1EC" />
+            <TextBlock x:Name="BodyLabel" FontSize="13" LineHeight="19" TextWrapping="Wrap" MaxWidth="320" Foreground="#9AA8BA" Margin="0,0,0,16" />
+            <TextBox x:Name="NameBox" Style="{StaticResource DialogInputBox}" Visibility="Collapsed" Margin="0,0,0,16" Background="#080B10" Foreground="#ECF1F7" CaretBrush="#ECF1F7" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button x:Name="CancelButton" Style="{StaticResource DialogSecondaryButton}" Content="Cancel" Click="OnCancel" Margin="0,0,8,0" Background="#1C1B19" Foreground="#F3F1EC" />
-                <Button x:Name="OkButton" Style="{StaticResource DialogPrimaryButton}" Content="OK" Click="OnOk" Background="#F3F1EC" Foreground="#141312" IsDefault="True" />
+                <Button x:Name="CancelButton" Style="{StaticResource DialogSecondaryButton}" Content="Cancel" Click="OnCancel" Margin="0,0,8,0" Background="#10141C" Foreground="#ECF1F7" />
+                <Button x:Name="OkButton" Style="{StaticResource DialogPrimaryButton}" Content="OK" Click="OnOk" Background="#ECF1F7" Foreground="#0A0D12" IsDefault="True" />
             </StackPanel>
         </StackPanel>
     </Border>

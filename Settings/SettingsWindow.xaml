@@ -3,8 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="Sotto Settings"
-        Width="700"
-        Height="650"
+        Width="720"
+        Height="660"
+        AllowDrop="True"
+        DragOver="OnDragOver"
+        Drop="OnDropFiles"
         MinWidth="460"
         MinHeight="380"
         WindowStartupLocation="Manual"
@@ -22,37 +25,37 @@
                             UseAeroCaptionButtons="False" />
     </shell:WindowChrome.WindowChrome>
     <Window.Resources>
-        <SolidColorBrush x:Key="WindowBrush" Color="#0E1014" />
-        <SolidColorBrush x:Key="SidebarBrush" Color="#0B0D10" />
-        <SolidColorBrush x:Key="CardBrush" Color="#14171C" />
+        <SolidColorBrush x:Key="WindowBrush" Color="#0A0D12" />
+        <SolidColorBrush x:Key="SidebarBrush" Color="#080A0E" />
+        <SolidColorBrush x:Key="CardBrush" Color="#10141C" />
         <LinearGradientBrush x:Key="CardSurfaceBrush" StartPoint="0,0" EndPoint="0,1">
-            <GradientStop Color="#181C22" Offset="0" />
-            <GradientStop Color="#14171C" Offset="1" />
+            <GradientStop Color="#141A24" Offset="0" />
+            <GradientStop Color="#10141C" Offset="1" />
         </LinearGradientBrush>
-        <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#1D2128" />
-        <SolidColorBrush x:Key="SurfacePressBrush" Color="#242932" />
-        <SolidColorBrush x:Key="ElevatedBrush" Color="#181C22" />
-        <SolidColorBrush x:Key="InputBrush" Color="#0B0D10" />
-        <SolidColorBrush x:Key="TextBrush" Color="#F2F4F7" />
-        <SolidColorBrush x:Key="SecondaryBrush" Color="#9AA2AF" />
-        <SolidColorBrush x:Key="TertiaryBrush" Color="#6B7280" />
-        <SolidColorBrush x:Key="HairlineBrush" Color="#12FFFFFF" />
-        <SolidColorBrush x:Key="BorderControlBrush" Color="#1EFFFFFF" />
-        <SolidColorBrush x:Key="AccentBrush" Color="#E86A4A" />
+        <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#181F2A" />
+        <SolidColorBrush x:Key="SurfacePressBrush" Color="#202836" />
+        <SolidColorBrush x:Key="ElevatedBrush" Color="#121822" />
+        <SolidColorBrush x:Key="InputBrush" Color="#080B10" />
+        <SolidColorBrush x:Key="TextBrush" Color="#ECF1F7" />
+        <SolidColorBrush x:Key="SecondaryBrush" Color="#9AA8BA" />
+        <SolidColorBrush x:Key="TertiaryBrush" Color="#708090" />
+        <SolidColorBrush x:Key="HairlineBrush" Color="#14FFFFFF" />
+        <SolidColorBrush x:Key="BorderControlBrush" Color="#20FFFFFF" />
+        <SolidColorBrush x:Key="AccentBrush" Color="#6EB6FF" />
         <LinearGradientBrush x:Key="AccentGradientBrush" StartPoint="0,0" EndPoint="1,0">
-            <GradientStop Color="#E86A4A" Offset="0" />
-            <GradientStop Color="#F28A60" Offset="1" />
+            <GradientStop Color="#6EB6FF" Offset="0" />
+            <GradientStop Color="#8ECEFF" Offset="1" />
         </LinearGradientBrush>
-        <SolidColorBrush x:Key="AccentSoftBrush" Color="#20E86A4A" />
-        <SolidColorBrush x:Key="AccentOnSolidBrush" Color="#FFFFFF" />
-        <SolidColorBrush x:Key="ControlBrush" Color="#14171C" />
-        <SolidColorBrush x:Key="TrackBrush" Color="#282D36" />
-        <SolidColorBrush x:Key="SwitchOffBrush" Color="#343A45" />
-        <SolidColorBrush x:Key="DoneBrush" Color="#F2F4F7" />
-        <SolidColorBrush x:Key="DoneTextBrush" Color="#0E1014" />
-        <SolidColorBrush x:Key="DangerBrush" Color="#E85D56" />
-        <SolidColorBrush x:Key="DangerSoftBrush" Color="#22E85D56" />
-        <SolidColorBrush x:Key="VoiceBrush" Color="#4CC38A" />
+        <SolidColorBrush x:Key="AccentSoftBrush" Color="#246EB6FF" />
+        <SolidColorBrush x:Key="AccentOnSolidBrush" Color="#080E16" />
+        <SolidColorBrush x:Key="ControlBrush" Color="#10141C" />
+        <SolidColorBrush x:Key="TrackBrush" Color="#242E3C" />
+        <SolidColorBrush x:Key="SwitchOffBrush" Color="#303C4C" />
+        <SolidColorBrush x:Key="DoneBrush" Color="#ECF1F7" />
+        <SolidColorBrush x:Key="DoneTextBrush" Color="#0A0D12" />
+        <SolidColorBrush x:Key="DangerBrush" Color="#E86862" />
+        <SolidColorBrush x:Key="DangerSoftBrush" Color="#22E86862" />
+        <SolidColorBrush x:Key="VoiceBrush" Color="#6EB6FF" />
 
         <Style x:Key="FocusRing" TargetType="Control">
             <Setter Property="Template">
@@ -423,6 +426,15 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style x:Key="CueRowButton" TargetType="Button" BasedOn="{StaticResource FooterButton}">
+            <Setter Property="Height" Value="Auto" />
+            <Setter Property="MinHeight" Value="44" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
 
         <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource FooterButton}">
@@ -886,7 +898,12 @@
                         <DockPanel>
                             <StackPanel x:Name="SidebarFooter" DockPanel.Dock="Bottom" Margin="10,10,4,2">
                                 <TextBlock x:Name="VersionLabel" FontSize="11" FontWeight="Medium" Foreground="{DynamicResource TertiaryBrush}" />
-                                <TextBlock x:Name="MakerLabel" Text="Made by Deepam Tater" FontSize="10.5" Foreground="{DynamicResource TertiaryBrush}" Opacity="0.78" Margin="0,2,0,0" />
+                                <TextBlock x:Name="MakerLabel" FontSize="10.5" Margin="0,2,0,0">
+                                    <Hyperlink NavigateUri="https://github.com/dimension-drifter"
+                                               RequestNavigate="OnMakerNavigate"
+                                               Foreground="{DynamicResource TertiaryBrush}"
+                                               TextDecorations="">Made by Deepam Tater</Hyperlink>
+                                </TextBlock>
                             </StackPanel>
                             <StackPanel>
                                 <Button x:Name="TabScript" Style="{StaticResource TabRow}" Click="OnTabClick" Tag="script">
@@ -1102,9 +1119,17 @@
                                             <Button Style="{StaticResource FooterButton}" Content="Export" Click="OnExportScript" Margin="0,0,0,4" />
                                         </WrapPanel>
                                     </DockPanel>
-                                    <ScrollViewer x:Name="SectionJumpScroll" DockPanel.Dock="Bottom" MaxHeight="68" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0" Visibility="Collapsed">
-                                        <StackPanel x:Name="SectionJumpList" />
-                                    </ScrollViewer>
+                                    <Border x:Name="CueCard" DockPanel.Dock="Bottom" Margin="0,10,0,0" Padding="10,8" CornerRadius="11" Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" Visibility="Collapsed">
+                                        <DockPanel>
+                                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                                <TextBlock x:Name="CueCountLabel" DockPanel.Dock="Right" FontFamily="Cascadia Mono, Consolas" Typography.NumeralAlignment="Tabular" FontSize="11.5" Foreground="{DynamicResource TertiaryBrush}" VerticalAlignment="Center" />
+                                                <TextBlock Text="Cues" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+                                            </DockPanel>
+                                            <ScrollViewer x:Name="SectionJumpScroll" MaxHeight="132" VerticalScrollBarVisibility="Auto">
+                                                <StackPanel x:Name="SectionJumpList" />
+                                            </ScrollViewer>
+                                        </DockPanel>
+                                    </Border>
                                     <Border CornerRadius="11" Background="{DynamicResource CardSurfaceBrush}" BorderBrush="{DynamicResource HairlineBrush}" BorderThickness="1" Padding="14,12">
                                         <Grid>
                                             <RichTextBox x:Name="ScriptEditor"
@@ -1117,6 +1142,12 @@
                                                          VerticalScrollBarVisibility="Auto"
                                                          Padding="2,2"
                                                          TextChanged="OnScriptChanged">
+                                                <RichTextBox.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="Insert divider" Click="OnInsertDivider" />
+                                                        <MenuItem Header="Insert heading" Click="OnInsertHeading" />
+                                                    </ContextMenu>
+                                                </RichTextBox.ContextMenu>
                                                 <RichTextBox.Resources>
                                                     <Style TargetType="{x:Type Paragraph}">
                                                         <Setter Property="Margin" Value="0" />
@@ -1347,6 +1378,13 @@
                                             <TextBlock Style="{StaticResource FieldLabel}" Text="Microphone" Margin="0,14,0,6" />
                                             <ComboBox x:Name="MicBox" SelectionChanged="OnMicChanged" />
                                             <TextBlock x:Name="MicStatusText" Style="{StaticResource HelpText}" Margin="0,8,0,0" Visibility="Collapsed" />
+                                            <DockPanel Margin="0,14,0,0">
+                                                <CheckBox x:Name="GlowCheck" Style="{StaticResource SwitchBox}" Checked="OnGlowToggle" Unchecked="OnGlowToggle" />
+                                                <StackPanel Margin="10,0,0,0">
+                                                    <TextBlock Text="Speaking glow" FontSize="13" Foreground="{DynamicResource TextBrush}" />
+                                                    <TextBlock Style="{StaticResource HelpText}" Text="A quiet blue rim lights the overlay while the microphone hears speech." />
+                                                </StackPanel>
+                                            </DockPanel>
                                         </StackPanel>
                                     </Border>
 

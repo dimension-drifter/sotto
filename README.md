@@ -22,23 +22,23 @@
 
 ---
 
-Sotto sits discreetly at the top edge of your screen — or floats wherever you place it — so you can read scripts while maintaining natural eye contact with your camera. It stays out of screen recordings by default, scrolls smoothly with your voice or at a steady pace, and keeps every setting local on your machine.
+Sotto sits at the top edge of your screen, or floats where you place it, so you can read a script while you look toward the camera. It stays out of screen recordings by default, scrolls with your voice or at a steady pace, and keeps every setting on your machine.
 
 <p align="center">
-  <img src="Assets/screenshots/sotto-dark.png" alt="Sotto Dark mode — docked overlay and script editor" width="760" />
+  <img src="Assets/screenshots/sotto-dark.png" alt="Sotto dark mode with the docked overlay and script editor" width="760" />
 </p>
 
 <p align="center">
-  <img src="Assets/screenshots/sotto-light.png" alt="Sotto Light mode — overlay and appearance settings" width="760" />
+  <img src="Assets/screenshots/sotto-light.png" alt="Sotto light mode with the overlay and appearance settings" width="760" />
 </p>
 
 ## Download
 
 1. Download the self-contained 64-bit **`Sotto.exe`** from the [GitHub Releases](https://github.com/dimension-drifter/sotto/releases) page.
-2. Run `Sotto.exe` directly — no installer and no separate .NET runtime required.
-3. Click the **Sotto** icon in the Windows system tray (or hover over the overlay) to open Settings, start playback, or adjust speed.
+2. Run `Sotto.exe`. No installer and no separate .NET runtime are required.
+3. Click the **Sotto** icon in the Windows system tray, or hover over the overlay, to open Settings, start playback, or change speed.
 
-> **Note:** Windows SmartScreen may display an unknown publisher prompt because the executable is unsigned.
+> **Note:** Windows SmartScreen may show an unknown publisher prompt because the executable is unsigned.
 
 ## Run from Source
 
@@ -58,14 +58,15 @@ dotnet publish Sotto.csproj -c Release -r win-x64 --self-contained true -p:Publi
 
 ## Features
 
-- [x] **Docked or floating overlay** — Dock to the top-left, center, or right of any monitor, or switch to floating mode to drag and resize freely.
-- [x] **Voice-activated scrolling** — Uses Windows WASAPI shared-mode audio capture to scroll smoothly while you speak, ease to a stop when you pause, and show a subtle speaking cue on the overlay.
-- [x] **Smart paste (Markdown & JSON)** — Paste Markdown or JSON directly into the script editor to turn headings into `#` section markers and extract readable script text automatically. Plain text paste stays untouched.
-- [x] **Script library & sections** — Manage multiple scripts, search across titles and bodies, jump between `#` and `---` sections from Settings or the overlay popover, and import `.txt`, `.md`, or `.docx` files.
-- [x] **Minimal typography & themes** — Obsidian Dark and Archival Light themes, four typefaces (Sans, Serif, Rounded, Mono), custom text colors, and smooth eased top/bottom edge fades.
-- [x] **Hover controls & countdown** — Pause on hover, nudge with the scroll wheel, step back a few lines, and optionally run a short countdown before scrolling begins.
-- [x] **Instant global shortcuts** — Optional customizable system-wide hotkeys for Play/Pause, Show/Hide, Speed Up/Down, Scroll Up/Down, and Next/Previous Section.
-- [x] **Screen-capture exclusion** — Hidden from Windows screen recordings and screenshots by default via `SetWindowDisplayAffinity`.
+- [x] **Docked or floating overlay.** Dock to the top-left, center, or right of any monitor, or switch to floating mode to drag and resize freely.
+- [x] **Voice-activated scrolling.** Uses Windows WASAPI shared-mode audio capture to scroll while you speak and ease to a stop when you pause. A quiet blue glow marks speech on the overlay.
+- [x] **Cue picker.** Split a script with `#` headings or `---` dividers, then jump to a numbered cue from Settings or the overlay. Playback continues from that cue.
+- [x] **Smart paste (Markdown and JSON).** Paste Markdown or JSON into the script editor to turn headings into `#` section markers and extract readable script text. Plain text paste stays unchanged.
+- [x] **Script library.** Manage multiple scripts, search titles and bodies, drop a file onto Settings to import it, and import or export `.txt`, `.md`, `.docx`, `.rtf`, `.html`, or `.pdf` files.
+- [x] **Minimal typography and themes.** Dark and light themes, four typefaces (Sans, Serif, Rounded, Mono), custom text colors, and eased top and bottom edge fades.
+- [x] **Hover controls and countdown.** Pause on hover, nudge with the scroll wheel, step back a few lines, stop back to Settings, and optionally run a short countdown before scrolling begins.
+- [x] **Instant global shortcuts.** Optional customizable system-wide hotkeys for Play/Pause, Show/Hide, Speed Up/Down, Scroll Up/Down, and Next/Previous Section.
+- [x] **Screen-capture exclusion.** Hidden from Windows screen recordings and screenshots by default via `SetWindowDisplayAffinity`.
 
 ## Microphone Permission
 
@@ -77,13 +78,15 @@ Voice activation reads input levels locally via Windows WASAPI shared-mode captu
 
 ## Privacy
 
-- **100% local** — Sotto makes no network requests, collects no telemetry, and sends no audio or script data anywhere.
-- **Local storage** — Scripts and preferences are stored only in `%LOCALAPPDATA%\Sotto\settings.json`.
-- **Capture hiding** — Enabled by default so the overlay, Settings window, and dialogs stay out of screen shares and recordings (a physical camera pointed at your display can still see the screen).
+- **Local only.** Sotto makes no network requests, collects no telemetry, and sends no audio or script data anywhere.
+- **Local storage.** Scripts and preferences stay in `%LOCALAPPDATA%\Sotto\settings.json`.
+- **Capture hiding.** Enabled by default so the overlay, Settings window, and dialogs stay out of screen shares and recordings. A physical camera pointed at the display can still see the screen.
 
 ## Credits
 
 Sotto was inspired by [NotchPrompter](https://github.com/jpomykala/NotchPrompter).
+
+Made by [Deepam Tater](https://github.com/dimension-drifter).
 
 ## License
 

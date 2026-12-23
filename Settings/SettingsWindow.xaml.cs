@@ -7,6 +7,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Navigation;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Sotto.Model;
@@ -34,6 +35,7 @@ public partial class SettingsWindow : Window
     private string _scriptFilter = "";
     private bool _compactSidebar;
     private bool _compactScript;
+    private string _cueSignature = "";
 
     public SettingsWindow(
         PrompterEngine engine,
@@ -326,6 +328,7 @@ public partial class SettingsWindow : Window
         RefreshSpeedChrome();
         UpdateMeter();
         RefreshWordCount();
+        RefreshCueHighlight();
         if (_engine.MicrophoneError != null)
             ShowMicrophoneAlert();
     }
@@ -355,6 +358,7 @@ public partial class SettingsWindow : Window
         CountdownCheck.IsChecked = s.CountdownSeconds > 0;
         CountdownSlider.Value = Math.Max(1, s.CountdownSeconds);
         VoiceCheck.IsChecked = s.VoiceActivation;
+        GlowCheck.IsChecked = s.ShowSpeakingGlow;
         FillMics();
         ThresholdSlider.Value = s.AudioThreshold;
         ShortcutsCheck.IsChecked = s.EnableGlobalKeyboardShortcuts;
@@ -808,6 +812,15 @@ public partial class SettingsWindow : Window
             return;
         }
 
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            SelectTab("script", animate: false);
+            ScriptSearch.Focus();
+            ScriptSearch.SelectAll();
+            return;
+        }
+
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
@@ -1036,35 +1049,84 @@ public partial class SettingsWindow : Window
         var sections = ScriptSections.Parse(_engine.Settings.Script);
         if (sections.Count == 0)
         {
-            SectionJumpScroll.Visibility = Visibility.Collapsed;
+            CueCard.Visibility = Visibility.Collapsed;
+            _cueSignature = "";
             return;
         }
-        SectionJumpScroll.Visibility = Visibility.Visible;
-        SectionJumpList.Children.Add(new TextBlock
+
+        CueCard.Visibility = Visibility.Visible;
+        int current = ScriptSections.CurrentIndex(
+            sections,
+            index => Sotto.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, index),
+            _engine.Offset);
+        CueCountLabel.Text = (current + 1) + " / " + sections.Count;
+        _cueSignature = _engine.Settings.Script + "|" + current + "|" + _engine.Settings.Theme;
+
+        for (int i = 0; i < sections.Count; i++)
         {
-            Text = "Jump to a section",
-            FontSize = 11.5,
-            FontWeight = FontWeights.Medium,
-            Foreground = new SolidColorBrush(_palette.Secondary),
-            Margin = new Thickness(0, 0, 0, 6)
-        });
-        var row = new WrapPanel();
-        foreach (var section in sections)
-        {
-            var captured = section;
+            var captured = sections[i];
+            bool active = i == current;
             var button = new Button
             {
-                Content = captured.Title,
-                Style = (Style)FindResource("FooterButton"),
-                Margin = new Thickness(0, 0, 6, 4)
+                Style = (Style)FindResource("CueRowButton"),
+                Background = new SolidColorBrush(active ? _palette.AccentSoft : _palette.Control),
+                BorderBrush = new SolidColorBrush(active ? _palette.Accent : _palette.BorderControl)
             };
+            var grid = new Grid();
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var number = new TextBlock
+            {
+                Text = (i + 1).ToString(),
+                FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+                FontSize = 11.5,
+                Foreground = new SolidColorBrush(active ? _palette.Accent : _palette.Tertiary),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            var copy = new StackPanel();
+            copy.Children.Add(new TextBlock
+            {
+                Text = captured.Title,
+                FontSize = 12.5,
+                FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium,
+                Foreground = new SolidColorBrush(_palette.Text),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            if (!string.IsNullOrWhiteSpace(captured.Preview))
+            {
+                copy.Children.Add(new TextBlock
+                {
+                    Text = captured.Preview,
+                    FontSize = 11,
+                    Foreground = new SolidColorBrush(_palette.Secondary),
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Margin = new Thickness(0, 1, 0, 0)
+                });
+            }
+            Grid.SetColumn(copy, 1);
+            grid.Children.Add(number);
+            grid.Children.Add(copy);
+            button.Content = grid;
             button.Click += (_, _) =>
             {
                 _engine.JumpTo(Sotto.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, captured.StartIndex));
             };
-            row.Children.Add(button);
+            SectionJumpList.Children.Add(button);
         }
-        SectionJumpList.Children.Add(row);
+    }
+
+    private void RefreshCueHighlight()
+    {
+        var sections = ScriptSections.Parse(_engine.Settings.Script);
+        int current = sections.Count == 0
+            ? 0
+            : ScriptSections.CurrentIndex(
+                sections,
+                index => Sotto.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, index),
+                _engine.Offset);
+        string signature = _engine.Settings.Script + "|" + current + "|" + _engine.Settings.Theme;
+        if (signature != _cueSignature)
+            RefreshSections();
     }
 
     private void FillMics()
@@ -1187,24 +1249,14 @@ public partial class SettingsWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Filter = "Scripts|*.txt;*.md;*.markdown;*.docx|Text|*.txt|Markdown|*.md;*.markdown|Word|*.docx",
+            Filter = ScriptFiles.ImportFilter,
             Title = "Import script"
         };
         if (dialog.ShowDialog(this) != true)
             return;
         try
         {
-            string body = ScriptFiles.Read(dialog.FileName);
-            var script = new ScriptDoc { Name = ScriptFiles.NameFromPath(dialog.FileName), Body = body };
-            _engine.Settings.Scripts.Add(script);
-            _engine.SelectScript(script.Id);
-            _loading = true;
-            SetEditorText(body);
-            _loading = false;
-            RefreshScriptList();
-            RefreshWordCount();
-            RefreshSections();
-            PersistLayout();
+            ImportPath(dialog.FileName);
         }
         catch (Exception ex)
         {
@@ -1212,17 +1264,86 @@ public partial class SettingsWindow : Window
         }
     }
 
+    private void ImportPath(string path)
+    {
+        string body = ScriptFiles.Read(path);
+        var script = new ScriptDoc { Name = ScriptFiles.NameFromPath(path), Body = body };
+        _engine.Settings.Scripts.Add(script);
+        _engine.SelectScript(script.Id);
+        _loading = true;
+        SetEditorText(body);
+        _loading = false;
+        RefreshScriptList();
+        RefreshWordCount();
+        RefreshSections();
+        PersistLayout();
+    }
+
     private void OnExportScript(object sender, RoutedEventArgs e)
     {
         var dialog = new SaveFileDialog
         {
-            Filter = "Text|*.txt",
-            FileName = _engine.Settings.ActiveScript().Name + ".txt",
+            Filter = "Markdown|*.md|Text|*.txt",
+            FileName = _engine.Settings.ActiveScript().Name + ".md",
             Title = "Export script"
         };
         if (dialog.ShowDialog(this) != true)
             return;
         ScriptFiles.WriteText(dialog.FileName, _engine.Settings.Script);
+    }
+
+    private void OnMakerNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        e.Handled = true;
+    }
+
+    private void OnGlowToggle(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _engine.Settings.ShowSpeakingGlow = GlowCheck.IsChecked == true;
+        _engine.Notify();
+        _onChanged();
+    }
+
+    private void OnInsertDivider(object sender, RoutedEventArgs e) => InsertEditorLine("---");
+
+    private void OnInsertHeading(object sender, RoutedEventArgs e) => InsertEditorLine("# Heading");
+
+    private void InsertEditorLine(string line)
+    {
+        InsertPlainTextAtSelection((GetEditorText().Length == 0 ? "" : "\n") + line + "\n");
+    }
+
+    private void OnDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = HasImportFiles(e) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void OnDropFiles(object sender, DragEventArgs e)
+    {
+        if (!HasImportFiles(e))
+            return;
+        var files = (string[])e.Data.GetData(DataFormats.FileDrop)!;
+        foreach (var file in files.Where(ScriptFiles.IsSupported))
+        {
+            try
+            {
+                ImportPath(file);
+            }
+            catch (Exception ex)
+            {
+                ConfirmWindow.Ask(this, "Import failed", ex.Message, "OK", _engine.Settings.Theme == "light");
+            }
+        }
+    }
+
+    private static bool HasImportFiles(DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop))
+            return false;
+        return e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Any(ScriptFiles.IsSupported);
     }
 
     private void OnColorClick(object sender, RoutedEventArgs e)

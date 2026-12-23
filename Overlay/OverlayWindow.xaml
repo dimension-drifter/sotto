@@ -7,7 +7,7 @@
         ShowInTaskbar="False"
         ShowActivated="False"
         Topmost="True"
-        Background="#090A0C"
+        Background="#080A0E"
         Width="184"
         Height="150"
         Focusable="False"
@@ -16,12 +16,12 @@
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType">
     <Window.Resources>
-        <SolidColorBrush x:Key="HoverBtnHoverBrush" Color="#1D2128" />
-        <SolidColorBrush x:Key="HoverBtnPressBrush" Color="#242932" />
+        <SolidColorBrush x:Key="HoverBtnHoverBrush" Color="#181F2A" />
+        <SolidColorBrush x:Key="HoverBtnPressBrush" Color="#202836" />
 
         <Style x:Key="HoverIconButton" TargetType="Button">
-            <Setter Property="Width" Value="28" />
-            <Setter Property="Height" Value="28" />
+            <Setter Property="Width" Value="26" />
+            <Setter Property="Height" Value="26" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
             <Setter Property="Cursor" Value="Hand" />
@@ -118,7 +118,18 @@
             </Setter>
         </Style>
     </Window.Resources>
-    <Grid x:Name="Root" ClipToBounds="True" Background="#090A0C">
+    <Grid x:Name="Root" ClipToBounds="True" Background="#080A0E">
+        <Border x:Name="SpeakGlow"
+                BorderThickness="16"
+                BorderBrush="#006EB6FF"
+                Opacity="0"
+                IsHitTestVisible="False" />
+        <Border x:Name="SpeakGlowInner"
+                BorderThickness="3"
+                BorderBrush="#006EB6FF"
+                Opacity="0"
+                Margin="4"
+                IsHitTestVisible="False" />
         <Border x:Name="FloatFrame" BorderThickness="1" BorderBrush="#24FFFFFF" IsHitTestVisible="False" Visibility="Collapsed" />
         <Canvas x:Name="TextCanvas" ClipToBounds="True">
             <TextBlock x:Name="ScriptBlock"
@@ -144,7 +155,7 @@
             <Ellipse x:Name="VoiceCueRing"
                      Width="14"
                      Height="14"
-                     Fill="#4CC38A"
+                     Fill="#6EB6FF"
                      Opacity="0"
                      RenderTransformOrigin="0.5,0.5">
                 <Ellipse.RenderTransform>
@@ -154,7 +165,7 @@
             <Ellipse x:Name="VoiceCueDot"
                      Width="5"
                      Height="5"
-                     Fill="#4CC38A"
+                     Fill="#6EB6FF"
                      Opacity="0.24" />
         </Grid>
 
@@ -162,7 +173,7 @@
                 Width="3"
                 Height="12"
                 CornerRadius="1.5"
-                Background="#E86A4A"
+                Background="#6EB6FF"
                 Opacity="0.22"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Top"
@@ -201,7 +212,7 @@
             <Border.RenderTransform>
                 <ScaleTransform x:Name="CountdownScale" ScaleX="1" ScaleY="1" />
             </Border.RenderTransform>
-            <Border x:Name="CountdownRing" BorderBrush="#E86A4A" BorderThickness="1.5" CornerRadius="26" Margin="3">
+            <Border x:Name="CountdownRing" BorderBrush="#6EB6FF" BorderThickness="1.5" CornerRadius="26" Margin="3">
                 <TextBlock x:Name="CountdownLabel"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
@@ -225,7 +236,7 @@
                 Visibility="Collapsed"
                 IsHitTestVisible="False">
             <StackPanel Orientation="Horizontal">
-                <Ellipse x:Name="SilenceDot" Width="6" Height="6" Fill="#E86A4A" Margin="0,0,7,0" VerticalAlignment="Center" />
+                <Ellipse x:Name="SilenceDot" Width="6" Height="6" Fill="#6EB6FF" Margin="0,0,7,0" VerticalAlignment="Center" />
                 <TextBlock x:Name="SilenceText"
                            FontSize="11.5"
                            Foreground="#9AA2AF"
@@ -245,7 +256,8 @@
                 BorderThickness="1"
                 Visibility="Collapsed"
                 Opacity="0"
-                MaxHeight="136"
+                MaxHeight="168"
+                MinWidth="168"
                 RenderTransformOrigin="0.5,1">
             <Border.RenderTransform>
                 <TransformGroup>
@@ -253,9 +265,25 @@
                     <TranslateTransform x:Name="SectionShift" Y="6" />
                 </TransformGroup>
             </Border.RenderTransform>
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel x:Name="SectionList" />
-            </ScrollViewer>
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="8,4,8,6">
+                    <TextBlock x:Name="CueCountLabel"
+                               DockPanel.Dock="Right"
+                               FontFamily="Cascadia Mono, Consolas"
+                               Typography.NumeralAlignment="Tabular"
+                               FontSize="11"
+                               Foreground="#9AA8BA"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="Cues"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               Foreground="#ECF1F7"
+                               VerticalAlignment="Center" />
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="SectionList" />
+                </ScrollViewer>
+            </DockPanel>
         </Border>
 
         <Border x:Name="HoverBar"
@@ -299,7 +327,11 @@
                           Data="M2.8,4 L12.2,4 M2.8,7.5 L12.2,7.5 M2.8,11 L8.5,11" />
                 </Button>
                 <Rectangle x:Name="HoverDivider" Width="1" Height="14" Margin="4,0,4,0" Fill="#1FFFFFFF" VerticalAlignment="Center" />
-                <Button x:Name="SettingsButton" Style="{StaticResource HoverIconButton}" Click="OnSettingsClick">
+                <Button x:Name="StopButton" Style="{StaticResource HoverIconButton}" Click="OnStopClick" Margin="3,0,0,0">
+                    <Path Stroke="#F2F4F7" StrokeThickness="1.5" Fill="Transparent" Width="13" Height="13" Stretch="Uniform"
+                          Data="M4,4 L11,4 L11,11 L4,11 Z" />
+                </Button>
+                <Button x:Name="SettingsButton" Style="{StaticResource HoverIconButton}" Click="OnSettingsClick" Margin="3,0,0,0">
                     <Path Stroke="#F2F4F7" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="13" Height="13" Stretch="Uniform"
                           Data="M2.5,4.8 L12.5,4.8 M2.5,10.2 L12.5,10.2 M5.6,3.1 A1.7,1.7 0 1 1 5.59,3.1 Z M9.4,8.5 A1.7,1.7 0 1 1 9.39,8.5 Z" />
                 </Button>

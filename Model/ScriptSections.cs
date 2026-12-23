@@ -7,6 +7,7 @@ public sealed class ScriptSection
 {
     public required string Title { get; init; }
     public required int StartIndex { get; init; }
+    public required string Preview { get; init; }
 }
 
 public static class ScriptSections
@@ -21,7 +22,8 @@ public static class ScriptSections
 
         int index = 0;
         int number = 1;
-        using var reader = new StringReader(script.Replace("\r\n", "\n"));
+        string normalized = script.Replace("\r\n", "\n");
+        using var reader = new StringReader(normalized);
         string? line;
         while ((line = reader.ReadLine()) != null)
         {
@@ -31,7 +33,8 @@ public static class ScriptSections
                 sections.Add(new ScriptSection
                 {
                     Title = "Section " + number,
-                    StartIndex = index
+                    StartIndex = index,
+                    Preview = PreviewAfter(normalized, index + line.Length + 1)
                 });
                 number++;
             }
@@ -43,7 +46,8 @@ public static class ScriptSections
                     sections.Add(new ScriptSection
                     {
                         Title = match.Groups[1].Value.Trim(),
-                        StartIndex = index
+                        StartIndex = index,
+                        Preview = PreviewAfter(normalized, index + line.Length + 1)
                     });
                     number++;
                 }
@@ -53,6 +57,36 @@ public static class ScriptSections
         }
 
         return sections;
+    }
+
+    public static int CurrentIndex(IReadOnlyList<ScriptSection> sections, Func<int, double> offsetForIndex, double offset)
+    {
+        int current = 0;
+        for (int i = 0; i < sections.Count; i++)
+        {
+            if (offsetForIndex(sections[i].StartIndex) <= offset + 0.5)
+                current = i;
+        }
+        return current;
+    }
+
+    private static string PreviewAfter(string script, int start)
+    {
+        if (start >= script.Length)
+            return "";
+        using var reader = new StringReader(script[start..]);
+        string? line;
+        while ((line = reader.ReadLine()) != null)
+        {
+            string trimmed = line.Trim();
+            if (trimmed.Length == 0 || trimmed == "---" || Heading.IsMatch(trimmed))
+                continue;
+            trimmed = Regex.Replace(trimmed, @"\[[^\]]+\]", " ").Trim();
+            if (trimmed.Length == 0)
+                continue;
+            return trimmed.Length <= 72 ? trimmed : trimmed[..69] + "…";
+        }
+        return "";
     }
 
     public static int WordCount(string script)

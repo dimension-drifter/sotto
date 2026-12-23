@@ -86,6 +86,7 @@ internal sealed class SettingsStore
             settings.TextColor = loaded.TextColor ?? "theme";
             settings.CountdownSeconds = loaded.CountdownSeconds ?? 3;
             settings.MicrophoneId = loaded.MicrophoneId ?? "";
+            settings.ShowSpeakingGlow = loaded.ShowSpeakingGlow ?? true;
             if (loaded.Shortcuts != null)
                 settings.Shortcuts = ReadShortcuts(loaded.Shortcuts);
             settings.EnsureLibrary();
@@ -135,6 +136,7 @@ internal sealed class SettingsStore
             TextColor = settings.TextColor,
             CountdownSeconds = settings.CountdownSeconds,
             MicrophoneId = settings.MicrophoneId,
+            ShowSpeakingGlow = settings.ShowSpeakingGlow,
             Shortcuts = WriteShortcuts(settings.Shortcuts)
         };
         var json = JsonSerializer.Serialize(dto, JsonOptions);
@@ -228,6 +230,7 @@ internal sealed class SettingsStore
         public string? TextColor { get; set; }
         public int? CountdownSeconds { get; set; }
         public string? MicrophoneId { get; set; }
+        public bool? ShowSpeakingGlow { get; set; }
         public ShortcutMapDto? Shortcuts { get; set; }
     }
 

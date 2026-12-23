@@ -202,6 +202,9 @@ public partial class OverlayWindow : Window
 
         ApplyFade(TopFade, _engine.Settings.EnableTopFade, _engine.Settings.TopFadeHeight, palette.OverlayTop, true);
         ApplyFade(BottomFade, _engine.Settings.EnableBottomFade, _engine.Settings.BottomFadeHeight, background, false);
+        SpeakGlow.BorderBrush = new SolidColorBrush(Color.FromArgb(120, palette.Voice.R, palette.Voice.G, palette.Voice.B));
+        SpeakGlowInner.BorderBrush = new SolidColorBrush(Color.FromArgb(210, palette.Voice.R, palette.Voice.G, palette.Voice.B));
+        CueCountLabel.Foreground = new SolidColorBrush(palette.Secondary);
         if (themeChanged)
             AnimateRestyle();
 
@@ -301,6 +304,8 @@ public partial class OverlayWindow : Window
         if (!_engine.Settings.VoiceActivation)
         {
             VoiceCue.Visibility = Visibility.Collapsed;
+            SpeakGlow.Opacity = 0;
+            SpeakGlowInner.Opacity = 0;
             return;
         }
 
@@ -318,6 +323,16 @@ public partial class OverlayWindow : Window
             double scale = 0.72 + 0.40 * (0.35 * strength + 0.65 * energy);
             VoiceCueRingScale.ScaleX = scale;
             VoiceCueRingScale.ScaleY = scale;
+            if (_engine.Settings.ShowSpeakingGlow)
+            {
+                SpeakGlow.Opacity = 0.34 + 0.38 * strength * (0.55 + 0.45 * energy);
+                SpeakGlowInner.Opacity = 0.42 + 0.40 * strength;
+            }
+            else
+            {
+                SpeakGlow.Opacity = 0;
+                SpeakGlowInner.Opacity = 0;
+            }
         }
         else
         {
@@ -325,6 +340,8 @@ public partial class OverlayWindow : Window
             VoiceCueRing.Opacity = 0;
             VoiceCueRingScale.ScaleX = 0.7;
             VoiceCueRingScale.ScaleY = 0.7;
+            SpeakGlow.Opacity = 0;
+            SpeakGlowInner.Opacity = 0;
         }
     }
 
@@ -333,8 +350,8 @@ public partial class OverlayWindow : Window
         Resources["HoverBtnHoverBrush"] = new SolidColorBrush(palette.SurfaceHover);
         Resources["HoverBtnPressBrush"] = new SolidColorBrush(palette.SurfacePress);
         HoverBar.Background = new LinearGradientBrush(
-            light ? Color.FromArgb(248, 255, 255, 255) : Color.FromArgb(244, 28, 32, 40),
-            light ? Color.FromArgb(244, 246, 246, 243) : Color.FromArgb(244, 20, 23, 29),
+            light ? Color.FromArgb(248, 255, 255, 255) : Color.FromArgb(244, 20, 26, 36),
+            light ? Color.FromArgb(244, 244, 247, 250) : Color.FromArgb(244, 16, 20, 28),
             new Point(0, 0), new Point(0, 1));
         HoverBar.BorderBrush = new SolidColorBrush(light ? Color.FromArgb(30, 20, 22, 26) : Color.FromArgb(32, 255, 255, 255));
         HoverDivider.Fill = new SolidColorBrush(palette.Hairline);
@@ -364,7 +381,8 @@ public partial class OverlayWindow : Window
         bool hide = _engine.Settings.HideFromScreenRecording;
         PlayButton.ToolTip = hide ? null : (_engine.Settings.VoiceActivation ? "Voice activation is on" : ((_engine.IsPlaying || _engine.IsCountingDown) ? "Pause" : "Play"));
         BackButton.ToolTip = hide ? null : "Scroll back a few lines";
-        SectionButton.ToolTip = hide ? null : "Jump to a section";
+        SectionButton.ToolTip = hide ? null : "Jump to a cue";
+        StopButton.ToolTip = hide ? null : "Stop and open Settings";
         SettingsButton.ToolTip = hide ? null : "Open Settings";
     }
 
@@ -619,6 +637,12 @@ public partial class OverlayWindow : Window
     private void OnBackClick(object sender, RoutedEventArgs e) => _engine.ScrollBack();
     private void OnSettingsClick(object sender, RoutedEventArgs e) => _openSettings();
 
+    private void OnStopClick(object sender, RoutedEventArgs e)
+    {
+        _engine.Pause();
+        _openSettings();
+    }
+
     private void OnSectionClick(object sender, RoutedEventArgs e)
     {
         if (_sectionsOpen)
@@ -633,17 +657,54 @@ public partial class OverlayWindow : Window
         bool light = _engine.Settings.Theme == "light";
         var palette = light ? ThemePalette.Light : ThemePalette.Dark;
         var rowStyle = (Style)FindResource("SectionRowButton");
-        foreach (var section in ScriptSections.Parse(_engine.Settings.Script))
+        var sections = ScriptSections.Parse(_engine.Settings.Script);
+        int current = ScriptSections.CurrentIndex(
+            sections,
+            index => ScriptLayout.OffsetForIndex(_engine.Settings, index),
+            _engine.Offset);
+        CueCountLabel.Text = sections.Count == 0 ? "" : (current + 1) + " / " + sections.Count;
+        CueCountLabel.Foreground = new SolidColorBrush(palette.Secondary);
+        for (int i = 0; i < sections.Count; i++)
         {
-            var captured = section;
+            var captured = sections[i];
+            bool active = i == current;
+            var copy = new StackPanel();
+            var titleRow = new DockPanel();
+            titleRow.Children.Add(new TextBlock
+            {
+                Text = (i + 1).ToString(),
+                FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+                FontSize = 11,
+                Width = 18,
+                Foreground = new SolidColorBrush(active ? palette.Accent : palette.Tertiary),
+                VerticalAlignment = VerticalAlignment.Center
+            });
+            titleRow.Children.Add(new TextBlock
+            {
+                Text = captured.Title,
+                FontSize = 12,
+                FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium,
+                Foreground = new SolidColorBrush(palette.Text),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            });
+            copy.Children.Add(titleRow);
+            if (!string.IsNullOrWhiteSpace(captured.Preview))
+            {
+                copy.Children.Add(new TextBlock
+                {
+                    Text = captured.Preview,
+                    FontSize = 10.5,
+                    Margin = new Thickness(18, 1, 0, 0),
+                    Foreground = new SolidColorBrush(palette.Secondary),
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                });
+            }
             var button = new Button
             {
                 Style = rowStyle,
-                Content = new TextBlock
-                {
-                    Text = captured.Title,
-                    TextTrimming = TextTrimming.CharacterEllipsis
-                },
+                Height = string.IsNullOrWhiteSpace(captured.Preview) ? 28 : 40,
+                Content = copy,
+                Background = active ? new SolidColorBrush(palette.AccentSoft) : Brushes.Transparent,
                 Foreground = new SolidColorBrush(palette.Text),
                 ToolTip = _engine.Settings.HideFromScreenRecording ? null : captured.Title
             };

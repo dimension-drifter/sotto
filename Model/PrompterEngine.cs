@@ -156,13 +156,7 @@ public sealed class PrompterEngine
         if (sections.Count == 0)
             return;
 
-        int current = 0;
-        for (int i = 0; i < sections.Count; i++)
-        {
-            if (offsetForIndex(sections[i].StartIndex) <= Offset + 0.5)
-                current = i;
-        }
-
+        int current = ScriptSections.CurrentIndex(sections, offsetForIndex, Offset);
         int next = Math.Clamp(current + delta, 0, sections.Count - 1);
         JumpTo(offsetForIndex(sections[next].StartIndex));
     }

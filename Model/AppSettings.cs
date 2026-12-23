@@ -62,6 +62,7 @@ public sealed class AppSettings
     public string TextColor { get; set; } = "theme";
     public int CountdownSeconds { get; set; } = 3;
     public string MicrophoneId { get; set; } = "";
+    public bool ShowSpeakingGlow { get; set; } = true;
     public ShortcutMap Shortcuts { get; set; } = new();
 
     public string Script
