@@ -12,7 +12,7 @@ internal sealed class AudioDeviceWatch : IDisposable
 
     public AudioDeviceWatch()
     {
-        _enumerator = (AudioDevices.IMMDeviceEnumerator)new EnumeratorCom();
+        _enumerator = (AudioDevices.IMMDeviceEnumerator)new AudioDevices.MMDeviceEnumeratorCom();
         _sink = new NotifySink(() => Changed?.Invoke());
         _registered = _enumerator.RegisterEndpointNotificationCallback(_sink) == 0;
     }
@@ -25,11 +25,6 @@ internal sealed class AudioDeviceWatch : IDisposable
             _registered = false;
         }
         Marshal.ReleaseComObject(_enumerator);
-    }
-
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class EnumeratorCom
-    {
     }
 
     [ComVisible(true)]

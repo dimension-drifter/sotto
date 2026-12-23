@@ -129,7 +129,7 @@ internal static class AudioDevices
     private static extern int PropVariantClear(ref PropVariant pvar);
 
     [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumeratorCom
+    internal class MMDeviceEnumeratorCom
     {
     }
 

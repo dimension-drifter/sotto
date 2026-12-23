@@ -152,7 +152,7 @@ internal sealed class WasapiCapture : IDisposable
 
         try
         {
-            enumerator = (AudioDevices.IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+            enumerator = (AudioDevices.IMMDeviceEnumerator)new AudioDevices.MMDeviceEnumeratorCom();
             device = ResolveDevice(enumerator, requestedId, out int resolveHr);
             if (device == null)
             {
@@ -523,11 +523,6 @@ internal sealed class WasapiCapture : IDisposable
         }
 
         return maxRms;
-    }
-
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumeratorCom
-    {
     }
 
     [ComImport, Guid("1CB9AD4C-DBFA-4c32-B178-C2F568A703B2"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
