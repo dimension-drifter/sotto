@@ -3,20 +3,21 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
-using NotchPrompter.Model;
+using Sotto.Model;
 
-namespace NotchPrompter.Overlay;
+namespace Sotto.Overlay;
 
 internal static class ScriptLayout
 {
     public static readonly Regex CuePattern = new(@"\[[^\]]+\]", RegexOptions.Compiled);
+    private static readonly Regex HeadingLine = new(@"^#{1,3}\s+.+$", RegexOptions.Compiled);
 
     public static FontFamily ResolveFont(string design) => design switch
     {
-        "serif" => new FontFamily("Georgia"),
+        "serif" => new FontFamily("Sitka Text, Georgia"),
         "rounded" => new FontFamily(new Uri("pack://application:,,,/"), "./Fonts/#Nunito"),
-        "monospaced" => new FontFamily("Cascadia Mono, Consolas"),
-        _ => new FontFamily("Segoe UI Variable Text, Segoe UI")
+        "monospaced" => new FontFamily("Cascadia Mono, Cascadia Code, Consolas"),
+        _ => new FontFamily("Segoe UI Variable Text, Aptos, Segoe UI")
     };
 
     public static TextAlignment ResolveAlign(string align) => align switch
@@ -70,7 +71,7 @@ internal static class ScriptLayout
         block.FontWeight = FontWeights.Regular;
         block.TextAlignment = ResolveAlign(settings.TextAlignment);
         block.LineStackingStrategy = LineStackingStrategy.BlockLineHeight;
-        block.LineHeight = Math.Max(1, settings.FontSize + settings.LineSpacing);
+        block.LineHeight = Math.Max(settings.FontSize * 1.18, settings.FontSize + settings.LineSpacing);
         block.Foreground = textBrush;
 
         block.Inlines.Add(new LineBreak());
@@ -92,16 +93,34 @@ internal static class ScriptLayout
         var fade = textBrush.Clone();
         fade.Opacity = placeholder ? 0.55 : 1;
         var cueBrush = textBrush.Clone();
-        cueBrush.Opacity = 0.4;
+        cueBrush.Opacity = 0.42;
 
+        string[] lines = text.Replace("\r\n", "\n").Split('\n');
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (i > 0)
+                block.Inlines.Add(new LineBreak());
+
+            string line = lines[i];
+            if (line.Length == 0)
+                continue;
+
+            bool isHeading = !placeholder && HeadingLine.IsMatch(line.Trim());
+            AppendLineRuns(block, line, fade, cueBrush, isHeading);
+        }
+    }
+
+    private static void AppendLineRuns(TextBlock block, string line, Brush textBrush, Brush cueBrush, bool isHeading)
+    {
         int index = 0;
-        foreach (Match match in CuePattern.Matches(text))
+        foreach (Match match in CuePattern.Matches(line))
         {
             if (match.Index > index)
             {
-                block.Inlines.Add(new Run(text[index..match.Index])
+                block.Inlines.Add(new Run(line[index..match.Index])
                 {
-                    Foreground = fade
+                    Foreground = textBrush,
+                    FontWeight = isHeading ? FontWeights.SemiBold : FontWeights.Regular
                 });
             }
 
@@ -113,11 +132,12 @@ internal static class ScriptLayout
             index = match.Index + match.Length;
         }
 
-        if (index < text.Length)
+        if (index < line.Length)
         {
-            block.Inlines.Add(new Run(text[index..])
+            block.Inlines.Add(new Run(line[index..])
             {
-                Foreground = fade
+                Foreground = textBrush,
+                FontWeight = isHeading ? FontWeights.SemiBold : FontWeights.Regular
             });
         }
     }

@@ -2,9 +2,9 @@ using System.IO;
 using System.IO.Compression;
 using System.Text;
 using System.Xml.Linq;
-using NotchPrompter.Model;
+using Sotto.Model;
 
-namespace NotchPrompter.Services;
+namespace Sotto.Services;
 
 internal static class ScriptFiles
 {

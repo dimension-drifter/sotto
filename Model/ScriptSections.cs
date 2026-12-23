@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace NotchPrompter.Model;
+namespace Sotto.Model;
 
 public sealed class ScriptSection
 {

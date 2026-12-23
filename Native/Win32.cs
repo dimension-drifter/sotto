@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace NotchPrompter.Native;
+namespace Sotto.Native;
 
 internal static class Win32
 {

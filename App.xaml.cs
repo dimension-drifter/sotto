@@ -1,14 +1,14 @@
 ﻿using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
-using NotchPrompter.Model;
-using NotchPrompter.Native;
-using NotchPrompter.Overlay;
-using NotchPrompter.Services;
-using NotchPrompter.Settings;
+using Sotto.Model;
+using Sotto.Native;
+using Sotto.Overlay;
+using Sotto.Services;
+using Sotto.Settings;
 using Forms = System.Windows.Forms;
 
-namespace NotchPrompter;
+namespace Sotto;
 
 public partial class App : Application
 {
@@ -25,7 +25,6 @@ public partial class App : Application
     private int _dwmPid;
     private bool _voiceRecovering;
     private readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
-    private bool _visibleHooked;
     private bool _trayPlaying;
     private bool _trayVisible = true;
     private bool _trayVoice;
@@ -51,11 +50,11 @@ public partial class App : Application
         _hotkeys.Pressed += OnHotkey;
         _mic = new WasapiCapture();
         _mic.LevelChanged += OnMicLevel;
-        _mic.Failed += _ => Dispatcher.BeginInvoke(() =>
+        _mic.Failed += failure => Dispatcher.BeginInvoke(() =>
         {
             if (_engine?.Settings.VoiceActivation != true)
                 return;
-            _engine.SetVoiceActivation(true, false);
+            _engine.SetVoiceActivation(true, false, failure);
             QueueSave();
         });
         _mic.DeviceLost += () => Dispatcher.BeginInvoke(RecoverVoice);
@@ -73,6 +72,7 @@ public partial class App : Application
         _overlay.Show();
 
         _engine.Changed += OnEngineChanged;
+        _engine.Changed += SyncVisibility;
         _engine.LayoutChanged += QueueSave;
         _saveTimer.Tick += (_, _) =>
         {
@@ -111,12 +111,6 @@ public partial class App : Application
     {
         if (_engine == null || _overlay == null)
             return;
-
-        if (!_visibleHooked)
-        {
-            _engine.Changed += SyncVisibility;
-            _visibleHooked = true;
-        }
 
         UpdateTrayText();
     }
@@ -157,15 +151,19 @@ public partial class App : Application
         }
 
         _engine.ActiveInputName = AudioDevices.NameFor(_engine.Settings.MicrophoneId);
-        bool started = _mic.TryStart(_engine.Settings.MicrophoneId);
-        _engine.SetVoiceActivation(true, started);
-        if (!started)
+        var result = _mic.TryStart(_engine.Settings.MicrophoneId);
+        if (result.Succeeded)
         {
-            _mic.Stop();
-            _engine.ActiveInputName = "";
-            _engine.Notify();
+            if (!string.IsNullOrWhiteSpace(result.DeviceName))
+                _engine.ActiveInputName = result.DeviceName;
+            _engine.SetVoiceActivation(true, true);
+            return true;
         }
-        return started;
+
+        _mic.Stop();
+        _engine.ActiveInputName = "";
+        _engine.SetVoiceActivation(true, false, result.Failure);
+        return false;
     }
 
     private void RecoverVoice()
@@ -177,20 +175,25 @@ public partial class App : Application
         {
             _mic.Stop();
             _engine.ActiveInputName = AudioDevices.NameFor(_engine.Settings.MicrophoneId);
-            bool started = _mic.TryStart(_engine.Settings.MicrophoneId);
-            if (!started && !string.IsNullOrWhiteSpace(_engine.Settings.MicrophoneId))
+            var result = _mic.TryStart(_engine.Settings.MicrophoneId);
+            if (result.Succeeded)
             {
-                _engine.ActiveInputName = AudioDevices.NameFor("");
-                started = _mic.TryStart("");
+                if (!string.IsNullOrWhiteSpace(result.DeviceName))
+                    _engine.ActiveInputName = result.DeviceName;
+                _engine.SetVoiceActivation(true, true);
+                return;
             }
-            if (!started)
+
+            if (result.Failure?.Kind is CaptureFailureKind.NoDevice or CaptureFailureKind.DeviceInvalidated)
             {
                 _engine.SetVoiceActivation(true, true);
                 _engine.ReportNoMicrophone();
             }
             else
             {
-                _engine.SetVoiceActivation(true, true);
+                _engine.ActiveInputName = "";
+                _engine.SetVoiceActivation(true, false, result.Failure);
+                QueueSave();
             }
         }
         finally

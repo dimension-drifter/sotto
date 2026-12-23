@@ -1,4 +1,4 @@
-<Window x:Class="NotchPrompter.Settings.SettingsWindow"
+<Window x:Class="Sotto.Settings.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
@@ -936,10 +936,10 @@
                                     <TextBlock Style="{StaticResource SectionHeader}" Text="Script" />
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="Style" Margin="0,0,0,6" />
                                     <UniformGrid Columns="4" Margin="0,0,0,12">
-                                        <Button x:Name="FontDefault" Style="{StaticResource TileButton}" Click="OnFontClick" Tag="default"><StackPanel><TextBlock Text="Aa" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center" FontFamily="Segoe UI Variable Text, Segoe UI" /><TextBlock Text="Default" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" /></StackPanel></Button>
-                                        <Button x:Name="FontSerif" Style="{StaticResource TileButton}" Click="OnFontClick" Tag="serif"><StackPanel><TextBlock Text="Aa" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center" FontFamily="Georgia" /><TextBlock Text="Serif" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" /></StackPanel></Button>
-                                        <Button x:Name="FontRounded" Style="{StaticResource TileButton}" Click="OnFontClick" Tag="rounded"><StackPanel><TextBlock Text="Aa" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center" FontFamily="./Fonts/#Nunito" /><TextBlock Text="Rounded" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" /></StackPanel></Button>
-                                        <Button x:Name="FontMono" Style="{StaticResource TileButton}" Click="OnFontClick" Tag="monospaced" Margin="0"><StackPanel><TextBlock Text="Aa" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center" FontFamily="Cascadia Mono, Consolas" /><TextBlock Text="Mono" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" /></StackPanel></Button>
+                                        <Button x:Name="FontDefault" Style="{StaticResource TileButton}" Click="OnFontClick" Tag="default"><StackPanel><TextBlock Text="Aa" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center" FontFamily="Segoe UI Variable Text, Aptos, Segoe UI" /><TextBlock Text="Sans" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" /></StackPanel></Button>
+                                        <Button x:Name="FontSerif" Style="{StaticResource TileButton}" Click="OnFontClick" Tag="serif"><StackPanel><TextBlock Text="Aa" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center" FontFamily="Sitka Text, Georgia" /><TextBlock Text="Serif" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" /></StackPanel></Button>
+                                        <Button x:Name="FontRounded" Style="{StaticResource TileButton}" Click="OnFontClick" Tag="rounded"><StackPanel><TextBlock Text="Aa" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center" FontFamily="pack://application:,,,/Fonts/#Nunito" /><TextBlock Text="Rounded" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" /></StackPanel></Button>
+                                        <Button x:Name="FontMono" Style="{StaticResource TileButton}" Click="OnFontClick" Tag="monospaced" Margin="0"><StackPanel><TextBlock Text="Aa" FontSize="19" FontWeight="Medium" HorizontalAlignment="Center" FontFamily="Cascadia Mono, Cascadia Code, Consolas" /><TextBlock Text="Mono" FontSize="11" HorizontalAlignment="Center" Margin="0,2,0,0" /></StackPanel></Button>
                                     </UniformGrid>
                                     <DockPanel Margin="0,0,0,4"><TextBlock x:Name="FontSizeValue" DockPanel.Dock="Right" FontFamily="Cascadia Mono, Consolas" Typography.NumeralAlignment="Tabular" FontSize="11.5" Foreground="{DynamicResource TertiaryBrush}" /><TextBlock Style="{StaticResource FieldLabel}" Text="Size" /></DockPanel>
                                     <Slider x:Name="FontSizeSlider" Minimum="8" Maximum="80" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnFontSize" Margin="0,0,0,10" />
@@ -1085,6 +1085,7 @@
                                     </DockPanel>
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="Microphone" Margin="0,16,0,6" />
                                     <ComboBox x:Name="MicBox" SelectionChanged="OnMicChanged" />
+                                    <TextBlock x:Name="MicStatusText" Style="{StaticResource HelpText}" Margin="0,8,0,0" Visibility="Collapsed" />
                                     <StackPanel x:Name="VoiceDetails" Margin="0,16,0,0">
                                         <DockPanel Margin="0,0,0,4"><TextBlock x:Name="ThresholdValue" DockPanel.Dock="Right" FontFamily="Cascadia Mono, Consolas" Typography.NumeralAlignment="Tabular" FontSize="11.5" Foreground="{DynamicResource TertiaryBrush}" /><TextBlock Style="{StaticResource FieldLabel}" Text="Detection threshold" /></DockPanel>
                                         <Slider x:Name="ThresholdSlider" Minimum="0" Maximum="0.1" TickFrequency="0.005" IsSnapToTickEnabled="True" ValueChanged="OnThreshold" Margin="0,0,0,14" />

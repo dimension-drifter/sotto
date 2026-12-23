@@ -1,9 +1,9 @@
 using System.Windows.Input;
 using System.Windows.Interop;
-using NotchPrompter.Model;
-using NotchPrompter.Native;
+using Sotto.Model;
+using Sotto.Native;
 
-namespace NotchPrompter.Services;
+namespace Sotto.Services;
 
 internal sealed class HotkeyHost : IDisposable
 {

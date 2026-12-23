@@ -1,4 +1,4 @@
-<Window x:Class="NotchPrompter.Overlay.OverlayWindow"
+<Window x:Class="Sotto.Overlay.OverlayWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Sotto Overlay"
@@ -98,12 +98,38 @@
                        TextWrapping="Wrap"
                        Padding="16,32,16,0"
                        SnapsToDevicePixels="False"
-                       UseLayoutRounding="False">
+                       UseLayoutRounding="False"
+                       TextOptions.TextHintingMode="Animated">
                 <TextBlock.RenderTransform>
                     <TranslateTransform x:Name="ScrollShift" />
                 </TextBlock.RenderTransform>
             </TextBlock>
         </Canvas>
+
+        <Grid x:Name="VoiceCue"
+              Width="14"
+              Height="14"
+              HorizontalAlignment="Left"
+              VerticalAlignment="Top"
+              Margin="6,6,0,0"
+              Visibility="Collapsed"
+              IsHitTestVisible="False">
+            <Ellipse x:Name="VoiceCueRing"
+                     Width="12"
+                     Height="12"
+                     Fill="#55B585"
+                     Opacity="0"
+                     RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <ScaleTransform x:Name="VoiceCueRingScale" ScaleX="0.7" ScaleY="0.7" />
+                </Ellipse.RenderTransform>
+            </Ellipse>
+            <Ellipse x:Name="VoiceCueDot"
+                     Width="5"
+                     Height="5"
+                     Fill="#55B585"
+                     Opacity="0.22" />
+        </Grid>
 
         <Rectangle x:Name="EyelineTick"
                    Width="4"

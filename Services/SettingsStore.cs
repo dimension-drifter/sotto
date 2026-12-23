@@ -1,8 +1,8 @@
 using System.IO;
 using System.Text.Json;
-using NotchPrompter.Model;
+using Sotto.Model;
 
-namespace NotchPrompter.Services;
+namespace Sotto.Services;
 
 internal sealed class SettingsStore
 {
@@ -20,23 +20,6 @@ internal sealed class SettingsStore
         var dir = Path.Combine(root, "Sotto");
         Directory.CreateDirectory(dir);
         _path = Path.Combine(dir, "settings.json");
-        var legacy = Path.Combine(root, "NotchPrompter", "settings.json");
-        if (!File.Exists(_path) && File.Exists(legacy))
-        {
-            File.Copy(legacy, _path);
-            try
-            {
-                var loaded = JsonSerializer.Deserialize<SettingsDto>(File.ReadAllText(_path), JsonOptions);
-                if (loaded != null && loaded.HideFromScreenRecording != true)
-                {
-                    loaded.HideFromScreenRecording = true;
-                    File.WriteAllText(_path, JsonSerializer.Serialize(loaded, JsonOptions));
-                }
-            }
-            catch
-            {
-            }
-        }
     }
 
     public AppSettings Load()
@@ -81,7 +64,7 @@ internal sealed class SettingsStore
             settings.Height = AppSettings.NonZero(loaded.Height ?? 0, 150);
             settings.VoiceActivation = loaded.VoiceActivation ?? false;
             settings.AudioThreshold = loaded.AudioThreshold ?? 0.01;
-            settings.FontDesign = string.IsNullOrWhiteSpace(loaded.FontDesign) ? "monospaced" : loaded.FontDesign;
+            settings.FontDesign = string.IsNullOrWhiteSpace(loaded.FontDesign) ? "default" : loaded.FontDesign;
             settings.SelectedScreenIndex = loaded.SelectedScreenIndex ?? 0;
             settings.SelectedScreenId = loaded.SelectedScreenId ?? "";
             settings.EnableTopFade = loaded.EnableTopFade ?? true;

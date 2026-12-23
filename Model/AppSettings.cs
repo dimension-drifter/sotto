@@ -1,4 +1,4 @@
-namespace NotchPrompter.Model;
+namespace Sotto.Model;
 
 public sealed class AppSettings
 {
@@ -40,7 +40,7 @@ public sealed class AppSettings
     public double Height { get; set; } = 150;
     public bool VoiceActivation { get; set; }
     public double AudioThreshold { get; set; } = 0.01;
-    public string FontDesign { get; set; } = "monospaced";
+    public string FontDesign { get; set; } = "default";
     public int SelectedScreenIndex { get; set; }
     public bool EnableTopFade { get; set; } = true;
     public bool EnableBottomFade { get; set; } = true;

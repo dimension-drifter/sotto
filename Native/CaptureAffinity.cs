@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace NotchPrompter.Native;
+namespace Sotto.Native;
 
 internal readonly struct CaptureStatus
 {

@@ -1,6 +1,7 @@
 using System.Diagnostics;
+using Sotto.Native;
 
-namespace NotchPrompter.Model;
+namespace Sotto.Model;
 
 public enum PlaybackPhase
 {
@@ -11,6 +12,10 @@ public enum PlaybackPhase
 
 public sealed class PrompterEngine
 {
+    private const double VoiceHangoverSeconds = 0.35;
+    private const double VoiceRampUpTau = 0.10;
+    private const double VoiceRampDownTau = 0.16;
+
     public AppSettings Settings { get; }
     public PlaybackPhase Phase { get; private set; } = PlaybackPhase.Paused;
     public bool IsPlaying => Phase == PlaybackPhase.Running;
@@ -21,15 +26,20 @@ public sealed class PrompterEngine
     public double Offset { get; private set; }
     public double ContentHeight { get; set; }
     public float AudioLevel { get; private set; }
-    public bool MicrophoneDenied { get; private set; }
+    public CaptureFailure? MicrophoneError { get; private set; }
     public double CountdownLeft { get; private set; }
     public string ActiveInputName { get; set; } = "the default microphone";
     public bool ShowSilenceHint { get; private set; }
+    public bool IsVoiceSpeaking { get; private set; }
+    public double VoiceScrollFactor => _voiceSpeedFactor;
+    public bool IsVoiceCoasting => Settings.VoiceActivation && (_voiceSpeedFactor > 0.002 || IsVoiceSpeaking);
 
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private double? _lastTick;
     private bool _hovering;
     private double? _quietSince;
+    private double _lastSpeechTime = double.NegativeInfinity;
+    private double _voiceSpeedFactor;
 
     public event Action? Changed;
     public event Action? LayoutChanged;
@@ -89,6 +99,8 @@ public sealed class PrompterEngine
         Offset = 0;
         _lastTick = null;
         CountdownLeft = 0;
+        _voiceSpeedFactor = 0;
+        IsVoiceSpeaking = false;
         Changed?.Invoke();
     }
 
@@ -111,6 +123,7 @@ public sealed class PrompterEngine
         _lastTick = null;
         Phase = PlaybackPhase.Paused;
         CountdownLeft = 0;
+        _voiceSpeedFactor = 0;
         NotifyLayout();
     }
 
@@ -124,6 +137,7 @@ public sealed class PrompterEngine
         _lastTick = null;
         Phase = PlaybackPhase.Paused;
         CountdownLeft = 0;
+        _voiceSpeedFactor = 0;
         NotifyLayout();
     }
 
@@ -164,7 +178,7 @@ public sealed class PrompterEngine
             return;
         }
 
-        var dt = now - _lastTick.Value;
+        double dt = Math.Min(now - _lastTick.Value, 0.1);
         _lastTick = now;
         if (dt <= 0)
             return;
@@ -182,6 +196,33 @@ public sealed class PrompterEngine
             {
                 CountdownLeft = 0;
                 StartRunning();
+            }
+            Changed?.Invoke();
+            return;
+        }
+
+        if (Settings.VoiceActivation)
+        {
+            double target = IsVoiceSpeaking ? 1.0 : 0.0;
+            double tau = target > _voiceSpeedFactor ? VoiceRampUpTau : VoiceRampDownTau;
+            double alpha = 1.0 - Math.Exp(-dt / tau);
+            _voiceSpeedFactor += (target - _voiceSpeedFactor) * alpha;
+
+            if (_voiceSpeedFactor < 0.01 && !IsVoiceSpeaking)
+            {
+                _voiceSpeedFactor = 0;
+                if (Phase == PlaybackPhase.Running)
+                    Phase = PlaybackPhase.Paused;
+                Changed?.Invoke();
+                return;
+            }
+
+            Offset += Settings.Speed * _voiceSpeedFactor * dt;
+            if (ContentHeight > 0 && Offset >= ContentHeight)
+            {
+                Offset = ContentHeight;
+                _voiceSpeedFactor = 0;
+                Phase = PlaybackPhase.Paused;
             }
             Changed?.Invoke();
             return;
@@ -214,12 +255,16 @@ public sealed class PrompterEngine
     public void ScrollDown()
     {
         Offset += Settings.ManualScrollAmount;
+        if (ContentHeight > 0)
+            Offset = Math.Min(Offset, ContentHeight);
         Changed?.Invoke();
     }
 
     public void Nudge(double deltaPoints)
     {
         Offset = Math.Max(0, Offset - deltaPoints);
+        if (ContentHeight > 0)
+            Offset = Math.Min(Offset, ContentHeight);
         Changed?.Invoke();
     }
 
@@ -255,9 +300,13 @@ public sealed class PrompterEngine
 
     public void ApplyVoiceLevel(float rms)
     {
-        AudioLevel = 0.5f * AudioLevel + 0.5f * rms;
+        float blend = rms > AudioLevel ? 0.65f : 0.22f;
+        AudioLevel = AudioLevel + (rms - AudioLevel) * blend;
+
         if (!Settings.VoiceActivation)
         {
+            IsVoiceSpeaking = false;
+            _voiceSpeedFactor = 0;
             ShowSilenceHint = false;
             _quietSince = null;
             Changed?.Invoke();
@@ -265,29 +314,54 @@ public sealed class PrompterEngine
         }
 
         double now = _clock.Elapsed.TotalSeconds;
-        if (AudioLevel > Settings.AudioThreshold)
+        double threshold = Math.Max(0.0005, Settings.AudioThreshold);
+        double sustainThreshold = threshold * 0.7;
+
+        bool heardNow = IsVoiceSpeaking
+            ? AudioLevel > sustainThreshold
+            : AudioLevel > threshold;
+
+        if (heardNow)
         {
-            _lastTick = null;
-            Phase = PlaybackPhase.Running;
+            _lastSpeechTime = now;
             _quietSince = null;
             ShowSilenceHint = false;
         }
+
+        bool speaking = heardNow || (now - _lastSpeechTime <= VoiceHangoverSeconds);
+        bool wasActive = Phase == PlaybackPhase.Running || _voiceSpeedFactor > 0.002;
+        IsVoiceSpeaking = speaking;
+
+        if (speaking)
+        {
+            if (ContentHeight <= 0 || Offset < ContentHeight)
+            {
+                if (!wasActive)
+                    _lastTick = null;
+                Phase = PlaybackPhase.Running;
+            }
+        }
         else
         {
-            Phase = PlaybackPhase.Paused;
             _quietSince ??= now;
             ShowSilenceHint = now - _quietSince.Value >= 4;
+            if (_voiceSpeedFactor <= 0.002)
+                Phase = PlaybackPhase.Paused;
         }
+
         Changed?.Invoke();
     }
 
-    public void SetVoiceActivation(bool enabled, bool microphoneOk)
+    public void SetVoiceActivation(bool enabled, bool microphoneOk, CaptureFailure? failure = null)
     {
-        MicrophoneDenied = enabled && !microphoneOk;
+        MicrophoneError = enabled && !microphoneOk ? failure : null;
         Settings.VoiceActivation = enabled && microphoneOk;
         if (!Settings.VoiceActivation)
         {
             AudioLevel = 0;
+            IsVoiceSpeaking = false;
+            _voiceSpeedFactor = 0;
+            _lastSpeechTime = double.NegativeInfinity;
             ShowSilenceHint = false;
             _quietSince = null;
             if (enabled && !microphoneOk)
@@ -296,9 +370,9 @@ public sealed class PrompterEngine
         Changed?.Invoke();
     }
 
-    public void ClearMicrophoneDenied()
+    public void ClearMicrophoneError()
     {
-        MicrophoneDenied = false;
+        MicrophoneError = null;
         Changed?.Invoke();
     }
 
@@ -306,6 +380,8 @@ public sealed class PrompterEngine
     {
         ActiveInputName = "";
         AudioLevel = 0;
+        IsVoiceSpeaking = false;
+        _voiceSpeedFactor = 0;
         Phase = PlaybackPhase.Paused;
         ShowSilenceHint = Settings.VoiceActivation;
         Changed?.Invoke();

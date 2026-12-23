@@ -7,11 +7,11 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
-using NotchPrompter.Model;
-using NotchPrompter.Native;
-using NotchPrompter.Settings;
+using Sotto.Model;
+using Sotto.Native;
+using Sotto.Settings;
 
-namespace NotchPrompter.Overlay;
+namespace Sotto.Overlay;
 
 public partial class OverlayWindow : Window
 {
@@ -38,8 +38,18 @@ public partial class OverlayWindow : Window
     private CaptureStatus _captureStatus;
     private string _lastTheme = "";
     private bool _wasBusy;
+    private bool _eyelineBusy;
     private bool _wasCountingDown;
     private int _lastCountdownDigit = -1;
+    private string _lastGlyphKey = "";
+    private SolidColorBrush? _progressBusyBrush;
+    private SolidColorBrush? _progressIdleBrush;
+    private SolidColorBrush? _eyelineAccentBrush;
+    private SolidColorBrush? _eyelineVoiceBrush;
+
+    private static readonly Geometry MicGlyphGeometry = Geometry.Parse("M7.5,2.2 C6.4,2.2 5.6,3 5.6,4.1 L5.6,7.2 C5.6,8.3 6.4,9.1 7.5,9.1 C8.6,9.1 9.4,8.3 9.4,7.2 L9.4,4.1 C9.4,3 8.6,2.2 7.5,2.2 Z M4.2,7.4 C4.2,9.3 5.6,10.7 7.5,10.7 C9.4,10.7 10.8,9.3 10.8,7.4 L12,7.4 C12,9.8 10.2,11.7 8,12 L8,13.4 L7,13.4 L7,12 C4.8,11.7 3,9.8 3,7.4 Z");
+    private static readonly Geometry PauseGlyphGeometry = Geometry.Parse("M4.2,3 L6.2,3 L6.2,12 L4.2,12 Z M8.8,3 L10.8,3 L10.8,12 L8.8,12 Z");
+    private static readonly Geometry PlayGlyphGeometry = Geometry.Parse("M4.6,2.6 L4.6,12.4 L12.4,7.5 Z");
 
     public OverlayWindow(PrompterEngine engine, Action openSettings, Action onLayoutSaved)
     {
@@ -147,7 +157,7 @@ public partial class OverlayWindow : Window
         UpdateHoverBar();
         UpdateCountdown();
         UpdateSilenceHint();
-        UpdateSectionButton();
+        UpdateVoiceCue();
         UpdateRenderLoop();
         UpdateEyeline();
         UpdateSectionHighlight();
@@ -197,7 +207,14 @@ public partial class OverlayWindow : Window
         var track = new SolidColorBrush(text) { Opacity = 0.10 };
         ProgressTrack.Background = track;
         ProgressTrack.Visibility = _engine.Settings.ShowProgressBar ? Visibility.Visible : Visibility.Collapsed;
-        EyelineTick.Fill = new SolidColorBrush(palette.Accent);
+        _progressBusyBrush = new SolidColorBrush(palette.Accent) { Opacity = 0.75 };
+        _progressIdleBrush = new SolidColorBrush(palette.Text) { Opacity = 0.35 };
+        _eyelineAccentBrush = new SolidColorBrush(palette.Accent);
+        _eyelineVoiceBrush = new SolidColorBrush(palette.Voice);
+        _lastGlyphKey = "";
+        EyelineTick.Fill = _eyelineAccentBrush;
+        VoiceCueDot.Fill = new SolidColorBrush(palette.Voice);
+        VoiceCueRing.Fill = new SolidColorBrush(palette.Voice);
         CountdownRing.BorderBrush = new SolidColorBrush(palette.Accent);
         CountdownLabel.Foreground = new SolidColorBrush(palette.Text);
         CountdownPill.Background = new SolidColorBrush(Color.FromArgb(238, palette.Elevated.R, palette.Elevated.G, palette.Elevated.B));
@@ -208,8 +225,6 @@ public partial class OverlayWindow : Window
         SilenceText.Foreground = new SolidColorBrush(palette.Secondary);
         SectionPanel.Background = new SolidColorBrush(palette.Elevated);
         SectionPanel.BorderBrush = new SolidColorBrush(palette.BorderControl);
-        UpdateProgress();
-        UpdateEyeline();
         ApplyOverlayTips();
 
         ScrollShift.Y = -_engine.Offset;
@@ -218,7 +233,9 @@ public partial class OverlayWindow : Window
         UpdateHoverBar();
         UpdateCountdown();
         UpdateSilenceHint();
+        UpdateVoiceCue();
         UpdateSectionButton();
+        UpdateEyeline();
         UpdateSectionHighlight();
         Cursor = _engine.Settings.Floating ? Cursors.SizeAll : Cursors.Arrow;
         ShapeWindow();
@@ -243,32 +260,66 @@ public partial class OverlayWindow : Window
             trackHeight = Math.Max(0, Height - 24);
         double ratio = _engine.ContentHeight <= 0 ? 0 : Math.Clamp(_engine.Offset / _engine.ContentHeight, 0, 1);
         ProgressFill.Height = trackHeight * ratio;
-        bool light = _engine.Settings.Theme == "light";
-        var palette = light ? ThemePalette.Light : ThemePalette.Dark;
-        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
-        ProgressFill.Background = busy
-            ? new SolidColorBrush(palette.Accent) { Opacity = 0.75 }
-            : new SolidColorBrush(palette.Text) { Opacity = 0.35 };
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown || _engine.IsVoiceCoasting;
+        ProgressFill.Background = busy ? _progressBusyBrush : _progressIdleBrush;
     }
 
     private void UpdateEyeline()
     {
         double top = Math.Max(8, ActualHeight * 0.34);
         EyelineTick.Margin = new Thickness(8, top, 0, 0);
-        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
+        bool voiceActive = _engine.Settings.VoiceActivation && (_engine.IsVoiceSpeaking || _engine.VoiceScrollFactor > 0.15);
+        EyelineTick.Fill = voiceActive ? _eyelineVoiceBrush : _eyelineAccentBrush;
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown || voiceActive;
         double target = busy ? 0.55 : 0.20;
-        if (busy != _wasBusy && !_engine.LastActionFromKeyboard && SystemParameters.ClientAreaAnimation)
+        if (busy != _eyelineBusy)
         {
-            var anim = new DoubleAnimation(target, TimeSpan.FromMilliseconds(160))
+            _eyelineBusy = busy;
+            if (!_engine.LastActionFromKeyboard && SystemParameters.ClientAreaAnimation)
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-            };
-            EyelineTick.BeginAnimation(OpacityProperty, anim);
+                var anim = new DoubleAnimation(target, TimeSpan.FromMilliseconds(160))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                EyelineTick.BeginAnimation(OpacityProperty, anim);
+            }
+            else
+            {
+                EyelineTick.BeginAnimation(OpacityProperty, null);
+                EyelineTick.Opacity = target;
+            }
         }
-        else if (busy != _wasBusy)
+    }
+
+    private void UpdateVoiceCue()
+    {
+        if (!_engine.Settings.VoiceActivation)
         {
-            EyelineTick.BeginAnimation(OpacityProperty, null);
-            EyelineTick.Opacity = target;
+            VoiceCue.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        VoiceCue.Visibility = Visibility.Visible;
+        double factor = _engine.VoiceScrollFactor;
+        bool speaking = _engine.IsVoiceSpeaking;
+        double threshold = Math.Max(0.002, _engine.Settings.AudioThreshold);
+        double energy = Math.Clamp((_engine.AudioLevel - threshold * 0.5) / (threshold * 3.0), 0, 1);
+
+        if (speaking || factor > 0.05)
+        {
+            double strength = Math.Max(factor, speaking ? 0.65 : 0);
+            VoiceCueDot.Opacity = 0.24 + 0.66 * strength;
+            VoiceCueRing.Opacity = 0.22 * strength * (0.45 + 0.55 * energy);
+            double scale = 0.72 + 0.38 * (0.35 * strength + 0.65 * energy);
+            VoiceCueRingScale.ScaleX = scale;
+            VoiceCueRingScale.ScaleY = scale;
+        }
+        else
+        {
+            VoiceCueDot.Opacity = 0.22;
+            VoiceCueRing.Opacity = 0;
+            VoiceCueRingScale.ScaleX = 0.7;
+            VoiceCueRingScale.ScaleY = 0.7;
         }
     }
 
@@ -312,10 +363,17 @@ public partial class OverlayWindow : Window
     {
         bool light = _engine.Settings.Theme == "light";
         var palette = light ? ThemePalette.Light : ThemePalette.Dark;
-        if (_engine.Settings.VoiceActivation)
+        bool voice = _engine.Settings.VoiceActivation;
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
+        string key = $"{light}:{voice}:{busy}:{_engine.IsVoiceSpeaking}";
+        if (key == _lastGlyphKey)
+            return;
+        _lastGlyphKey = key;
+
+        if (voice)
         {
-            PlayGlyph.Fill = new SolidColorBrush(palette.Accent);
-            PlayGlyph.Data = Geometry.Parse("M7.5,2.2 C6.4,2.2 5.6,3 5.6,4.1 L5.6,7.2 C5.6,8.3 6.4,9.1 7.5,9.1 C8.6,9.1 9.4,8.3 9.4,7.2 L9.4,4.1 C9.4,3 8.6,2.2 7.5,2.2 Z M4.2,7.4 C4.2,9.3 5.6,10.7 7.5,10.7 C9.4,10.7 10.8,9.3 10.8,7.4 L12,7.4 C12,9.8 10.2,11.7 8,12 L8,13.4 L7,13.4 L7,12 C4.8,11.7 3,9.8 3,7.4 Z");
+            PlayGlyph.Fill = new SolidColorBrush(_engine.IsVoiceSpeaking ? palette.Voice : palette.Accent);
+            PlayGlyph.Data = MicGlyphGeometry;
             PlayButton.IsEnabled = false;
             ApplyOverlayTips();
             _wasBusy = false;
@@ -324,10 +382,7 @@ public partial class OverlayWindow : Window
 
         PlayButton.IsEnabled = true;
         PlayGlyph.Fill = new SolidColorBrush(palette.Text);
-        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
-        PlayGlyph.Data = Geometry.Parse(busy
-            ? "M4.2,3 L6.2,3 L6.2,12 L4.2,12 Z M8.8,3 L10.8,3 L10.8,12 L8.8,12 Z"
-            : "M4.6,2.6 L4.6,12.4 L12.4,7.5 Z");
+        PlayGlyph.Data = busy ? PauseGlyphGeometry : PlayGlyphGeometry;
         if (busy != _wasBusy && !_engine.LastActionFromKeyboard && SystemParameters.ClientAreaAnimation)
         {
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -573,7 +628,7 @@ public partial class OverlayWindow : Window
 
     private void OnDragStart(object sender, MouseButtonEventArgs e)
     {
-        if (!_engine.Settings.Floating || e.OriginalSource is Button)
+        if (!_engine.Settings.Floating || IsInsideButton(e.OriginalSource as DependencyObject))
             return;
         GetWindowRect(out var rect);
         Win32.GetCursorPos(out var pt);
@@ -687,9 +742,20 @@ public partial class OverlayWindow : Window
         return "";
     }
 
+    private static bool IsInsideButton(DependencyObject? source)
+    {
+        while (source != null)
+        {
+            if (source is Button)
+                return true;
+            source = VisualTreeHelper.GetParent(source);
+        }
+        return false;
+    }
+
     private void UpdateRenderLoop()
     {
-        bool want = (_engine.IsPlaying || _engine.IsCountingDown) && _engine.IsVisible;
+        bool want = (_engine.IsPlaying || _engine.IsCountingDown || _engine.IsVoiceCoasting) && _engine.IsVisible;
         if (want == _rendering)
             return;
         _rendering = want;

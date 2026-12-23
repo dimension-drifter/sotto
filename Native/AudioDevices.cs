@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace NotchPrompter.Native;
+namespace Sotto.Native;
 
 internal sealed class AudioInput
 {
@@ -63,19 +63,41 @@ internal static class AudioDevices
             if (match != null)
                 return match.Name;
         }
+
+        string? defaultName = ReadDefaultName();
+        if (!string.IsNullOrWhiteSpace(defaultName))
+            return defaultName;
+
         return inputs.FirstOrDefault()?.Name ?? "the default microphone";
     }
 
-    public static IMMDevice? Open(IMMDeviceEnumerator enumerator, string? id)
+    public static string? ReadDefaultName()
     {
-        if (!string.IsNullOrWhiteSpace(id) && enumerator.GetDevice(id, out var chosen) == 0)
-            return chosen;
-        if (enumerator.GetDefaultAudioEndpoint(ECapture, 0, out var fallback) == 0)
-            return fallback;
+        IMMDeviceEnumerator? enumerator = null;
+        IMMDevice? device = null;
+        try
+        {
+            enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
+            foreach (int role in new[] { 0, 2, 1 })
+            {
+                if (enumerator.GetDefaultAudioEndpoint(ECapture, role, out device) == 0 && device != null)
+                    return ReadName(device);
+            }
+        }
+        catch
+        {
+        }
+        finally
+        {
+            if (device != null)
+                Marshal.ReleaseComObject(device);
+            if (enumerator != null)
+                Marshal.ReleaseComObject(enumerator);
+        }
         return null;
     }
 
-    private static string? ReadName(IMMDevice device)
+    public static string? ReadName(IMMDevice device)
     {
         if (device.OpenPropertyStore(StgmRead, out var store) != 0 || store == null)
             return null;
@@ -131,7 +153,7 @@ internal static class AudioDevices
         [PreserveSig] int OnPropertyValueChanged([MarshalAs(UnmanagedType.LPWStr)] string deviceId, PropertyKey key);
     }
 
-    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-C0A12E8D9BAA"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface IMMDeviceCollection
     {
         [PreserveSig] int GetCount(out uint count);

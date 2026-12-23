@@ -1,6 +1,6 @@
 using System.Windows.Media;
 
-namespace NotchPrompter.Settings;
+namespace Sotto.Settings;
 
 internal sealed class ThemePalette
 {

@@ -1,51 +1,48 @@
-# Sotto for Windows
+# Sotto
 
-A teleprompter for Windows. The overlay sits at the top of the chosen display or floats where you place it. The tray icon holds the menu, and Settings edits scripts and playback.
+A minimal teleprompter overlay for Windows.
 
 ## Download
 
-A self-contained `Sotto.exe` for 64-bit Windows is on the [Releases](https://github.com/dimension-drifter/sotto/releases) page. Download that file and run it. A separate .NET install is not required.
+Download the self-contained 64-bit `Sotto.exe` from the [Releases](https://github.com/dimension-drifter/sotto/releases) page and run it directly. No separate .NET runtime is required.
 
-Windows may say the publisher is unknown because the file is unsigned.
+Windows SmartScreen may show an unknown publisher prompt because the binary is unsigned.
 
-## Build
+## Run from Source
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), then from this folder:
+Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows:
 
-```
-dotnet build -c Release
-```
-
-The executable lands in `bin\Release\net10.0-windows\Sotto.exe`. That build needs the .NET 10 Desktop Runtime.
-
-To publish a self-contained folder that does not need a separate runtime install:
-
-```
-dotnet publish -c Release -r win-x64 --self-contained true -o publish
-```
-
-Run `publish\Sotto.exe`.
-
-## Run
-
-```
+```powershell
 dotnet run -c Release
 ```
 
-On launch the overlay slides down at the top of the selected display and stays paused. Use the tray icon for Play, Reset, speed, Show/Hide, and Settings. The Settings footer also has Play, Reset, Hide, and speed.
+To build a self-contained single-folder output:
 
-Hover the overlay to pause and to show the control bar. The mouse wheel nudges the script whenever the pointer is over the overlay. An explicit pause stays paused after the pointer leaves.
+```powershell
+dotnet publish Sotto.csproj -c Release -r win-x64 --self-contained true -o publish
+```
 
-Settings holds a library of named scripts, with search, import of text, Markdown, and Word files, and export of plain text. A line that starts with `#` or a line that is only `---` marks a section. Jump to a section from Settings, the overlay, or the next and previous section shortcuts, then continue from there.
+## Features
 
-The overlay can stay at the top of the screen or float. A floating overlay can be dragged and resized. Play can start with a countdown. Appearance includes a few text colors. Voice can pick a microphone. If that input stays quiet, the overlay names it. If the chosen input disappears, Sotto reconnects or falls back to the default microphone.
+- **Docked or floating overlay** — sits cleanly at the top edge of any display or floats where you drag and resize it.
+- **Voice-activated scrolling** — smoothly advances while the microphone hears speech, eases to a stop when you pause, and shows a subtle speaking cue on the overlay.
+- **Script library** — manage multiple scripts, search, jump between `#` / `---` sections, and import `.txt`, `.md`, or `.docx` files.
+- **Minimal typography** — Sans, Serif, Rounded, and Mono reading styles, light and dark themes, custom colors, and adjustable edge fades.
+- **Global shortcuts & privacy** — optional customizable shortcuts and Windows screen-capture exclusion enabled by default.
+- **Local settings** — stored in `%LOCALAPPDATA%\Sotto\settings.json`.
 
-Global shortcuts are off until you enable them. Defaults are Ctrl+Shift+P/H, Ctrl+Shift+Arrow keys, and Ctrl+Shift+PageDown/PageUp for sections. Each shortcut can be changed in Settings.
+## Microphone Permission
 
-Hide from screen recordings is on by default. Settings shows whether Windows applied the exclusion. Hardware capture, cameras, Remote Desktop, and some Zoom or driver modes can still see the windows. Test before a live call.
+Voice activation uses Windows WASAPI shared-mode audio capture. If Windows blocks microphone access:
 
-Settings are stored in `%LOCALAPPDATA%\Sotto\settings.json`. An existing `%LOCALAPPDATA%\NotchPrompter\settings.json` is copied on first launch.
+1. Open **Settings → Privacy & security → Microphone**.
+2. Turn on **Microphone access** and **Let desktop apps access your microphone**.
+3. Confirm an active input device is enabled in **Settings → System → Sound** and is not locked in exclusive mode by another app.
 
-## Notes
+## Credits
 
-This is a clean-room Windows rewrite. Overlay sizes are device-independent pixels. The overlay sits flush with the top of the chosen monitor.
+Sotto was inspired by [NotchPrompter](https://github.com/jpomykala/NotchPrompter).
+
+## License
+
+Free for personal, non-commercial use. Commercial use is prohibited without prior written permission. See [LICENSE](LICENSE) for details.

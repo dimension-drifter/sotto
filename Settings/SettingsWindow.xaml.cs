@@ -8,11 +8,11 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using Microsoft.Win32;
-using NotchPrompter.Model;
-using NotchPrompter.Native;
-using NotchPrompter.Services;
+using Sotto.Model;
+using Sotto.Native;
+using Sotto.Services;
 
-namespace NotchPrompter.Settings;
+namespace Sotto.Settings;
 
 public partial class SettingsWindow : Window
 {
@@ -134,23 +134,41 @@ public partial class SettingsWindow : Window
 
     public void ShowMicrophoneAlert()
     {
-        if (_alertOpen || !_engine.MicrophoneDenied)
+        var error = _engine.MicrophoneError;
+        if (_alertOpen || error == null)
             return;
 
         _alertOpen = true;
-        _engine.ClearMicrophoneDenied();
+        _engine.ClearMicrophoneError();
+        SetMicStatus(error.Title + ": " + error.Message);
         try
         {
             ConfirmWindow.Ask(
                 this,
-                "Microphone access denied",
-                "Windows blocked microphone access for desktop apps. Turn on microphone access in Settings, Privacy and security, Microphone, then enable voice activation again.",
+                error.Title,
+                error.Message,
                 "OK",
                 _engine.Settings.Theme == "light");
         }
         finally
         {
             _alertOpen = false;
+        }
+    }
+
+    private void SetMicStatus(string? text)
+    {
+        if (MicStatusText == null)
+            return;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            MicStatusText.Text = "";
+            MicStatusText.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            MicStatusText.Text = text;
+            MicStatusText.Visibility = Visibility.Visible;
         }
     }
 
@@ -299,7 +317,7 @@ public partial class SettingsWindow : Window
         RefreshSpeedChrome();
         UpdateMeter();
         RefreshWordCount();
-        if (_engine.MicrophoneDenied)
+        if (_engine.MicrophoneError != null)
             ShowMicrophoneAlert();
     }
 
@@ -438,7 +456,7 @@ public partial class SettingsWindow : Window
         double pct = Math.Clamp(_engine.AudioLevel / 0.1 * 100.0, 0, 100);
         LevelBar.Value = pct;
         LevelLabel.Text = $"{(int)pct}%";
-        LevelBar.Foreground = new SolidColorBrush(_engine.AudioLevel > _engine.Settings.AudioThreshold
+        LevelBar.Foreground = new SolidColorBrush(_engine.IsVoiceSpeaking
             ? _palette.Voice
             : _palette.Secondary);
     }
@@ -798,6 +816,8 @@ public partial class SettingsWindow : Window
     {
         if (_loading) return;
         bool want = VoiceCheck.IsChecked == true;
+        if (want)
+            SetMicStatus(null);
         _setVoice(want);
         _loading = true;
         VoiceCheck.IsChecked = _engine.Settings.VoiceActivation;
@@ -924,7 +944,7 @@ public partial class SettingsWindow : Window
             };
             button.Click += (_, _) =>
             {
-                _engine.JumpTo(NotchPrompter.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, captured.StartIndex));
+                _engine.JumpTo(Sotto.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, captured.StartIndex));
             };
             row.Children.Add(button);
         }
@@ -934,8 +954,9 @@ public partial class SettingsWindow : Window
     private void FillMics()
     {
         MicBox.Items.Clear();
+        var inputs = AudioDevices.ListInputs();
         MicBox.Items.Add(new ComboBoxItem { Content = "Default microphone", Tag = "" });
-        foreach (var input in AudioDevices.ListInputs())
+        foreach (var input in inputs)
             MicBox.Items.Add(new ComboBoxItem { Content = input.Name, Tag = input.Id });
         string want = _engine.Settings.MicrophoneId ?? "";
         int index = 0;
@@ -946,6 +967,10 @@ public partial class SettingsWindow : Window
         }
         MicBox.SelectedIndex = index;
         _engine.ActiveInputName = AudioDevices.NameFor(_engine.Settings.MicrophoneId);
+        if (inputs.Count == 0 && _engine.MicrophoneError == null)
+            SetMicStatus("No active microphone detected by Windows.");
+        else if (inputs.Count > 0 && _engine.Settings.VoiceActivation)
+            SetMicStatus(null);
     }
 
     private void RefreshShortcutLabels()

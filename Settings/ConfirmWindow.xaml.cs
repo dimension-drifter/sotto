@@ -3,7 +3,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace NotchPrompter.Settings;
+namespace Sotto.Settings;
 
 public partial class ConfirmWindow : Window
 {

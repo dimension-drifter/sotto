@@ -1,4 +1,4 @@
-namespace NotchPrompter.Model;
+namespace Sotto.Model;
 
 public sealed class ScriptDoc
 {
