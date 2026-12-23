@@ -255,7 +255,9 @@ public partial class SettingsWindow : Window
         Width = Math.Min(980, Math.Max(MinWidth, work.Width - 16));
         Height = Math.Min(700, work.Height - 16);
         Left = work.Left + Math.Max(0, (work.Width - Width) / 2);
-        Top = work.Top + Math.Max(8, (work.Height - Height) / 2);
+        double overlayBand = Math.Max(220, _engine.Settings.Height + 72);
+        Top = work.Top + overlayBand;
+        Height = Math.Min(Height, Math.Max(MinHeight, work.Bottom - Top - 8));
     }
 
     private void OnEngineChanged()
@@ -1402,6 +1404,7 @@ public partial class SettingsWindow : Window
         int cues = ScriptSections.Parse(_engine.Settings.Script).Count;
         WordCountLabel.Text = words + " words · " + cues + (cues == 1 ? " cue" : " cues");
         DurationLabel.Text = ScriptSections.ReadTimeLabel(words);
+        DurationButton.ToolTip = "Target time " + DurationLabel.Text;
         if (ScriptTitleLabel != null)
             ScriptTitleLabel.Text = _engine.Settings.UsingQuickScratchpad ? "Quick Scratchpad" : _engine.Settings.ActiveScript().Name;
     }
@@ -1589,9 +1592,9 @@ public partial class SettingsWindow : Window
         if (open)
         {
             PlaceTargetTimePopover();
-            double seconds = Math.Max(1, _engine.EstimatedSeconds());
-            int whole = (int)Math.Round(seconds);
-            TargetTimeBox.Text = $"{whole / 60}:{whole % 60:00}";
+            double current = Math.Max(1, ScriptSections.ReadTimeSeconds(ScriptSections.WordCount(_engine.Settings.Script)));
+            double shown = _engine.Settings.TargetSeconds > 0 ? _engine.Settings.TargetSeconds : current;
+            TargetTimeBox.Text = ScriptSections.FormatClock(shown);
         }
     }
 
@@ -1609,6 +1612,7 @@ public partial class SettingsWindow : Window
     {
         if (!TryParseTarget(TargetTimeBox.Text, out double seconds))
             return;
+        _engine.Settings.TargetSeconds = seconds;
         _engine.AutoFitSpeed(seconds);
         RefreshSpeedChrome();
         RefreshWordCount();

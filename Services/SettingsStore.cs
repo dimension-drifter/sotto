@@ -91,6 +91,7 @@ internal sealed class SettingsStore
             settings.PromptMode = loaded.PromptMode is "beat" ? "beat" : "scroll";
             settings.UsingQuickScratchpad = loaded.UsingQuickScratchpad ?? false;
             settings.QuickScratchpadBody = loaded.QuickScratchpadBody ?? "";
+            settings.TargetSeconds = loaded.TargetSeconds ?? 0;
             if (loaded.Shortcuts != null)
                 settings.Shortcuts = ReadShortcuts(loaded.Shortcuts);
             settings.EnsureLibrary();
@@ -145,6 +146,7 @@ internal sealed class SettingsStore
             PromptMode = settings.PromptMode,
             UsingQuickScratchpad = settings.UsingQuickScratchpad,
             QuickScratchpadBody = settings.QuickScratchpadBody,
+            TargetSeconds = settings.TargetSeconds,
             Shortcuts = WriteShortcuts(settings.Shortcuts)
         };
         var json = JsonSerializer.Serialize(dto, JsonOptions);
@@ -245,6 +247,7 @@ internal sealed class SettingsStore
         public string? PromptMode { get; set; }
         public bool? UsingQuickScratchpad { get; set; }
         public string? QuickScratchpadBody { get; set; }
+        public double? TargetSeconds { get; set; }
         public ShortcutMapDto? Shortcuts { get; set; }
     }
 

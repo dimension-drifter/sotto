@@ -67,6 +67,7 @@ public sealed class AppSettings
     public string PromptMode { get; set; } = "scroll";
     public bool UsingQuickScratchpad { get; set; }
     public string QuickScratchpadBody { get; set; } = "";
+    public double TargetSeconds { get; set; }
     public ShortcutMap Shortcuts { get; set; } = new();
 
     public bool BeatMode => PromptMode == "beat";
@@ -125,6 +126,8 @@ public sealed class AppSettings
         if (PromptMode is not "scroll" and not "beat")
             PromptMode = "scroll";
         QuickScratchpadBody = NormalizeNewlines(QuickScratchpadBody);
+        if (TargetSeconds < 0)
+            TargetSeconds = 0;
     }
 
     public AppSettings Clone()

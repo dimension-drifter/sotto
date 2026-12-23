@@ -99,9 +99,18 @@ public static class ScriptSections
         return cleaned.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
     }
 
+    public static int ReadTimeSeconds(int words) =>
+        words <= 0 ? 0 : Math.Max(1, (int)Math.Round(words / 140.0 * 60.0));
+
     public static string ReadTimeLabel(int words)
     {
-        int seconds = words <= 0 ? 0 : Math.Max(1, (int)Math.Round(words / 140.0 * 60.0));
+        int seconds = ReadTimeSeconds(words);
         return $"{seconds / 60}:{seconds % 60:00}";
+    }
+
+    public static string FormatClock(double seconds)
+    {
+        int whole = Math.Max(0, (int)Math.Round(seconds));
+        return $"{whole / 60}:{whole % 60:00}";
     }
 }

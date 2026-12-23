@@ -80,24 +80,26 @@
 
         <Grid x:Name="ReadHost" Grid.Row="0" ClipToBounds="True">
             <Border x:Name="FloatFrame" BorderThickness="1" BorderBrush="#1FFFFFFF" IsHitTestVisible="False" Visibility="Collapsed" />
-            <Grid x:Name="BeatHost" Visibility="Collapsed" Margin="18,0,18,28">
-                <StackPanel VerticalAlignment="Top" Margin="0,28,0,0">
-                    <TextBlock x:Name="BeatBlock"
-                               TextWrapping="Wrap"
-                               SnapsToDevicePixels="True"
-                               UseLayoutRounding="True"
-                               TextOptions.TextFormattingMode="Ideal"
-                               TextOptions.TextRenderingMode="Grayscale"
-                               TextOptions.TextHintingMode="Animated"
-                               RenderTransformOrigin="0.5,0">
-                        <TextBlock.RenderTransform>
-                            <TranslateTransform x:Name="BeatShift" />
-                        </TextBlock.RenderTransform>
-                    </TextBlock>
-                    <TextBlock x:Name="NextBeatTitle" Margin="0,12,0,0" Opacity="0.35" TextWrapping="Wrap" FontSize="12" Foreground="#F7F6F2" />
-                    <TextBlock x:Name="BeatCounter" Margin="0,8,0,0" FontFamily="{StaticResource Font.Mono}" FontSize="11" Typography.NumeralAlignment="Tabular" Foreground="#6BF7F6F2" />
+            <DockPanel x:Name="BeatHost" Visibility="Collapsed" Margin="18,8,18,28" LastChildFill="True">
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <TextBlock x:Name="NextBeatTitle" Opacity="0.35" TextWrapping="Wrap" FontSize="12" Foreground="#F7F6F2" />
+                    <TextBlock x:Name="BeatCounter" Margin="0,6,0,0" FontFamily="{StaticResource Font.Mono}" FontSize="11" Typography.NumeralAlignment="Tabular" Foreground="#6BF7F6F2" />
                 </StackPanel>
-            </Grid>
+                <TextBlock x:Name="BeatBlock"
+                           TextWrapping="Wrap"
+                           VerticalAlignment="Top"
+                           ClipToBounds="True"
+                           SnapsToDevicePixels="True"
+                           UseLayoutRounding="True"
+                           TextOptions.TextFormattingMode="Ideal"
+                           TextOptions.TextRenderingMode="Grayscale"
+                           TextOptions.TextHintingMode="Animated"
+                           RenderTransformOrigin="0.5,0">
+                    <TextBlock.RenderTransform>
+                        <TranslateTransform x:Name="BeatShift" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+            </DockPanel>
 
             <Canvas x:Name="TextCanvas" ClipToBounds="True">
                 <TextBlock x:Name="ScriptBlock"
