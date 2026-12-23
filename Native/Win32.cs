@@ -23,6 +23,9 @@ internal static class Win32
 
     public const int WmMouseactivate = 0x0021;
     public const int MaNoactivate = 3;
+    public const int WmActivate = 0x0006;
+    public const int WmNcactivate = 0x0086;
+    public const int WmWindowposchanging = 0x0046;
     public const int WmHotkey = 0x0312;
     public const int WmDisplaychange = 0x007E;
     public const int WmDpichanged = 0x02E0;
@@ -122,6 +125,18 @@ internal static class Win32
     public delegate bool MonitorEnumProc(IntPtr hMonitor, IntPtr hdcMonitor, ref Rect lprcMonitor, IntPtr dwData);
 
     [StructLayout(LayoutKind.Sequential)]
+    public struct WindowPos
+    {
+        public IntPtr Hwnd;
+        public IntPtr HwndInsertAfter;
+        public int X;
+        public int Y;
+        public int Cx;
+        public int Cy;
+        public uint Flags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     public struct Point
     {
         public int X;
@@ -184,6 +199,21 @@ internal static class Win32
         DwmSetWindowAttribute(hwnd, DwmwaWindowCornerPreference, ref corner, sizeof(int));
         int nc = DwmncrpDisabled;
         DwmSetWindowAttribute(hwnd, DwmwaNcRenderingPolicy, ref nc, sizeof(int));
+        KeepTopmost(hwnd);
+    }
+
+    public static void KeepTopmost(IntPtr hwnd, bool show = true)
+    {
+        if (hwnd == IntPtr.Zero)
+            return;
+        uint flags = SwpNomove | SwpNosize | SwpNoactivate;
+        if (show)
+            flags |= SwpShowwindow;
+        SetWindowPos(
+            hwnd,
+            new IntPtr(HwndTopmost),
+            0, 0, 0, 0,
+            flags);
     }
 
     public static void ShapeOverlay(IntPtr hwnd, int widthPx, int heightPx, int radiusPx, bool floating)

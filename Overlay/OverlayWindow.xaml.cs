@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -38,7 +39,6 @@ public partial class OverlayWindow : Window
     private bool _sectionsOpen;
     private double _cueExtra;
     private double _hoverExtra;
-    private bool _stayOnTop = true;
     private CaptureStatus _captureStatus;
     private string _lastTheme = "";
     private bool _wasBusy;
@@ -58,7 +58,6 @@ public partial class OverlayWindow : Window
     private bool _scrollVisible;
     private bool _wasArmed;
 
-    private static readonly Geometry MicGlyphGeometry = Geometry.Parse("M7.5,2.2 C6.4,2.2 5.6,3 5.6,4.1 L5.6,7.2 C5.6,8.3 6.4,9.1 7.5,9.1 C8.6,9.1 9.4,8.3 9.4,7.2 L9.4,4.1 C9.4,3 8.6,2.2 7.5,2.2 Z M4.2,7.4 C4.2,9.3 5.6,10.7 7.5,10.7 C9.4,10.7 10.8,9.3 10.8,7.4 L12,7.4 C12,9.8 10.2,11.7 8,12 L8,13.4 L7,13.4 L7,12 C4.8,11.7 3,9.8 3,7.4 Z");
     private static readonly Geometry PauseGlyphGeometry = Geometry.Parse("M4.2,3 L6.2,3 L6.2,12 L4.2,12 Z M8.8,3 L10.8,3 L10.8,12 L8.8,12 Z");
     private static readonly Geometry PlayGlyphGeometry = Geometry.Parse("M4.6,2.6 L4.6,12.4 L12.4,7.5 Z");
 
@@ -87,7 +86,6 @@ public partial class OverlayWindow : Window
             if (_engine.IsVisible && !_engine.IsPlaying)
                 _wave?.SetLevel(_engine.AudioLevel, false);
         };
-        _breathTimer.Start();
 
         _engine.Changed += OnEngineChanged;
         _engine.LayoutChanged += QueueLayout;
@@ -95,6 +93,8 @@ public partial class OverlayWindow : Window
         {
             ApplyLayout();
             Place(false);
+            KeepTopmost();
+            UpdateRenderLoop();
             if (_engine.IsVisible)
                 Slide(true, SystemParameters.ClientAreaAnimation);
         };
@@ -120,6 +120,7 @@ public partial class OverlayWindow : Window
         _source?.AddHook(WndProc);
         Win32.ApplyOverlayStyles(_hwnd);
         ApplyCaptureAffinity();
+        KeepTopmost();
     }
 
     internal CaptureStatus LastCapture => _captureStatus;
@@ -134,15 +135,15 @@ public partial class OverlayWindow : Window
 
     public void SetStayOnTop(bool stayOnTop)
     {
-        _stayOnTop = stayOnTop;
-        Topmost = stayOnTop;
+        KeepTopmost();
+    }
+
+    internal void KeepTopmost()
+    {
+        Topmost = true;
         if (_hwnd == IntPtr.Zero)
             return;
-        Win32.SetWindowPos(
-            _hwnd,
-            new IntPtr(stayOnTop ? Win32.HwndTopmost : Win32.HwndNotopmost),
-            0, 0, 0, 0,
-            Win32.SwpNomove | Win32.SwpNosize | Win32.SwpNoactivate);
+        Win32.KeepTopmost(_hwnd, _engine.IsVisible);
     }
 
     public void RefreshFromSettings()
@@ -150,6 +151,7 @@ public partial class OverlayWindow : Window
         ApplyLayout();
         Place(true);
         ApplyCaptureAffinity();
+        KeepTopmost();
     }
 
     public void ApplyVisibility(bool animate = true)
@@ -165,11 +167,24 @@ public partial class OverlayWindow : Window
             handled = true;
             return new IntPtr(Win32.MaNoactivate);
         }
+        if (msg == Win32.WmWindowposchanging && lParam != IntPtr.Zero && _engine.IsVisible)
+        {
+            var pos = Marshal.PtrToStructure<Win32.WindowPos>(lParam);
+            if ((pos.Flags & Win32.SwpNozorder) == 0)
+            {
+                pos.HwndInsertAfter = new IntPtr(Win32.HwndTopmost);
+                pos.Flags |= Win32.SwpNoactivate;
+                Marshal.StructureToPtr(pos, lParam, false);
+            }
+        }
+        if ((msg == Win32.WmActivate || msg == Win32.WmNcactivate) && _engine.IsVisible)
+            Dispatcher.BeginInvoke(KeepTopmost);
         if (msg == Win32.WmDisplaychange || msg == Win32.WmDpichanged)
             Dispatcher.BeginInvoke(() =>
             {
                 Place(false);
                 CycleCaptureAffinity();
+                KeepTopmost();
             });
         return IntPtr.Zero;
     }
@@ -182,7 +197,7 @@ public partial class OverlayWindow : Window
             return;
         }
 
-        ScrollShift.Y = -_engine.Offset;
+        SnapScroll();
         bool armed = IsArmedIdle();
         if (armed != _wasArmed)
         {
@@ -255,7 +270,7 @@ public partial class OverlayWindow : Window
         HoverHost.Visibility = _hoverShown && hoverChrome ? Visibility.Visible : Visibility.Collapsed;
         HoverHost.Background = surface;
         StatusStrip.Visibility = _hoverShown && hoverChrome ? Visibility.Collapsed : Visibility.Visible;
-        LipRow.Height = new GridLength(_hoverShown && hoverChrome ? 40 : (HasMicWarning() ? 24 : 0));
+        LipRow.Height = new GridLength(hoverChrome ? 40 : (HasMicWarning() ? 24 : 0));
         _hoverExtra = 0;
         Height = OverlayHeightDip();
         CueHost.Background = surface;
@@ -300,7 +315,7 @@ public partial class OverlayWindow : Window
         HoverHost.Background = surface;
         ApplyOverlayTips();
 
-        ScrollShift.Y = -_engine.Offset;
+        SnapScroll();
         UpdateProgress();
         UpdatePlayGlyph();
         UpdateHoverSpeed();
@@ -308,12 +323,14 @@ public partial class OverlayWindow : Window
         UpdateCountdown();
         UpdateSilenceHint();
         UpdateVoiceCue();
-        UpdateSectionButton();
         UpdateEyeline();
         UpdateSectionHighlight();
         Cursor = _engine.Settings.Floating ? Cursors.SizeAll : Cursors.Arrow;
         if (_hwnd != IntPtr.Zero && _engine.IsVisible)
+        {
             Place(false);
+            KeepTopmost();
+        }
         else
             ShapeWindow();
     }
@@ -400,7 +417,6 @@ public partial class OverlayWindow : Window
         Resources["HoverBtnPressBrush"] = new SolidColorBrush(Color.FromRgb(52, 52, 48));
         HoverBar.Background = Brushes.Transparent;
         HoverBar.BorderBrush = Brushes.Transparent;
-        HoverDivider.Fill = new SolidColorBrush(Color.FromArgb(26, 255, 255, 255));
         var ink = new SolidColorBrush(Color.FromRgb(247, 246, 242));
         PlayGlyph.Fill = ink;
         SpeedLabel.Foreground = ink;
@@ -418,21 +434,16 @@ public partial class OverlayWindow : Window
 
     private void UpdateSectionHighlight()
     {
-        var palette = _engine.Settings.Theme == "light" ? ThemePalette.Light : ThemePalette.Dark;
-        SectionButton.Background = _sectionsOpen ? new SolidColorBrush(palette.AccentSoft) : Brushes.Transparent;
-        SectionGlyph.Stroke = new SolidColorBrush(_sectionsOpen ? palette.Accent : palette.Text);
     }
 
     private void ApplyOverlayTips()
     {
         bool hide = _engine.Settings.HideFromScreenRecording;
         PlayButton.ToolTip = hide ? null : (_engine.Settings.VoiceActivation ? "Voice activation is on" : ((_engine.IsPlaying || _engine.IsCountingDown) ? "Pause" : "Play"));
-        BackButton.ToolTip = hide ? null : "Scroll back a few lines";
+        ResetButton.ToolTip = hide ? null : "Reset";
         SpeedDownButton.ToolTip = hide ? null : "Slow down";
         SpeedUpButton.ToolTip = hide ? null : "Speed up";
-        SectionButton.ToolTip = hide ? null : "Jump to a cue";
-        StopButton.ToolTip = hide ? null : "Stop and open Settings";
-        SettingsButton.ToolTip = hide ? null : "Open Settings";
+        SettingsButton.ToolTip = hide ? null : "Settings";
     }
 
     private void UpdatePlayGlyph()
@@ -446,17 +457,7 @@ public partial class OverlayWindow : Window
             return;
         _lastGlyphKey = key;
 
-        if (voice)
-        {
-            PlayGlyph.Fill = new SolidColorBrush(_engine.IsVoiceSpeaking ? Color.FromRgb(217, 72, 91) : Color.FromRgb(140, 39, 54));
-            PlayGlyph.Data = MicGlyphGeometry;
-            PlayButton.IsEnabled = false;
-            ApplyOverlayTips();
-            _wasBusy = false;
-            return;
-        }
-
-        PlayButton.IsEnabled = true;
+        PlayButton.IsEnabled = !voice;
         PlayGlyph.Fill = new SolidColorBrush(busy ? Color.FromRgb(217, 72, 91) : Color.FromRgb(247, 246, 242));
         PlayGlyph.Data = busy ? PauseGlyphGeometry : PlayGlyphGeometry;
         if (busy != _wasBusy && !_engine.LastActionFromKeyboard && SystemParameters.ClientAreaAnimation)
@@ -488,7 +489,6 @@ public partial class OverlayWindow : Window
             LipRow.Height = new GridLength(40);
             FadeScrollbar(true);
             AnimateHover(true);
-            ResizeForHover();
         }
         else if (HoverBar.Visibility == Visibility.Visible || HoverHost.Visibility == Visibility.Visible)
         {
@@ -500,9 +500,8 @@ public partial class OverlayWindow : Window
                 HoverHost.IsHitTestVisible = false;
                 HoverHost.Visibility = Visibility.Collapsed;
                 StatusStrip.Visibility = Visibility.Visible;
-                LipRow.Height = new GridLength(HasMicWarning() ? 24 : 0);
+                LipRow.Height = new GridLength(_engine.Settings.ShowHoverControls ? 40 : (HasMicWarning() ? 24 : 0));
                 WarningLip.Visibility = HasMicWarning() ? Visibility.Visible : Visibility.Collapsed;
-                ResizeForHover();
             });
         }
     }
@@ -581,7 +580,7 @@ public partial class OverlayWindow : Window
         bool hover = _hoverShown && _engine.Settings.ShowHoverControls;
         StatusStrip.Visibility = hover || warning ? Visibility.Collapsed : Visibility.Visible;
         WarningLip.Visibility = warning && !hover ? Visibility.Visible : Visibility.Collapsed;
-        LipRow.Height = new GridLength(hover ? 40 : (warning ? 24 : 0));
+        LipRow.Height = new GridLength(_engine.Settings.ShowHoverControls ? 40 : (warning ? 24 : 0));
         if (_engine.MicrophoneError != null)
         {
             WarningText.Text = "No active mic. Check Sound settings";
@@ -604,22 +603,8 @@ public partial class OverlayWindow : Window
         StatusText.Foreground = new SolidColorBrush(Color.FromArgb(107, 247, 246, 242));
         WaveHost.Visibility = Visibility.Visible;
         _wave?.SetLevel(_engine.AudioLevel, _engine.Settings.VoiceActivation || _engine.IsPlaying);
-        if (warning)
-        {
-            Width = OverlayWidthDip();
-            ScriptBlock.Width = Math.Max(40, Width);
-            Height = OverlayHeightDip();
-            if (_hwnd != IntPtr.Zero && _engine.IsVisible)
-                Place(false);
-        }
-    }
-
-    private void UpdateSectionButton()
-    {
-        bool has = ScriptSections.Parse(_engine.Settings.Script).Count > 0;
-        SectionButton.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
-        if (!has)
-            CloseSections(animate: false);
+        if (warning && _hwnd != IntPtr.Zero && _engine.IsVisible)
+            Place(false);
     }
 
     private void AnimateRestyle()
@@ -728,7 +713,7 @@ public partial class OverlayWindow : Window
     }
 
     private void OnPlayClick(object sender, RoutedEventArgs e) => _engine.TogglePlay(fromKeyboard: false);
-    private void OnBackClick(object sender, RoutedEventArgs e) => _engine.ScrollBack();
+    private void OnResetClick(object sender, RoutedEventArgs e) => _engine.Reset();
     private void OnSpeedDownClick(object sender, RoutedEventArgs e)
     {
         _engine.DecreaseSpeed();
@@ -743,12 +728,6 @@ public partial class OverlayWindow : Window
     }
     private void UpdateHoverSpeed() => SpeedLabel.Text = ((int)_engine.Settings.Speed).ToString();
     private void OnSettingsClick(object sender, RoutedEventArgs e) => _openSettings();
-
-    private void OnStopClick(object sender, RoutedEventArgs e)
-    {
-        _engine.Pause();
-        _openSettings();
-    }
 
     private void OnSectionClick(object sender, RoutedEventArgs e)
     {
@@ -850,7 +829,8 @@ public partial class OverlayWindow : Window
     {
         if (IsArmedIdle())
             return 28;
-        return _engine.Settings.Height + (_hoverShown ? 40 : (HasMicWarning() ? 24 : 0)) + (_sectionsOpen ? _cueExtra : 0);
+        double lip = _engine.Settings.ShowHoverControls ? 40 : (HasMicWarning() ? 24 : 0);
+        return _engine.Settings.Height + lip + (_sectionsOpen ? _cueExtra : 0);
     }
 
     private double OverlayWidthDip()
@@ -1033,33 +1013,58 @@ public partial class OverlayWindow : Window
             return;
         _rendering = want;
         if (want)
+        {
             CompositionTarget.Rendering += OnRender;
+            _breathTimer.Stop();
+        }
         else
+        {
             CompositionTarget.Rendering -= OnRender;
+            SnapScroll();
+            if (_engine.IsVisible)
+                _breathTimer.Start();
+            else
+                _breathTimer.Stop();
+        }
     }
 
     private void OnRender(object? sender, EventArgs e)
     {
         _engine.Tick();
+        SnapScroll();
+    }
+
+    private void SnapScroll()
+    {
+        double y = -_engine.Offset;
+        if (!_engine.IsPlaying && !_engine.IsVoiceCoasting)
+            y = Math.Round(y);
+        ScrollShift.Y = y;
     }
 
     public void Place(bool animate)
     {
         if (_hwnd == IntPtr.Zero)
             return;
+        if (!_engine.IsVisible)
+        {
+            Hide();
+            return;
+        }
 
         TargetFrame(out int x, out int y, out int w, out int h);
 
         if (!_placed || !animate || !SystemParameters.ClientAreaAnimation)
         {
-            MoveTo(x, _engine.IsVisible ? y : y - h, w, h);
+            MoveTo(x, y, w, h);
             _placed = true;
             ShapeWindow();
+            KeepTopmost();
             return;
         }
 
         GetWindowRect(out var current);
-        StartAnim(current.Left, current.Top, current.Width, current.Height, x, y, w, h, false, 200, true);
+        StartAnim(current.Left, current.Top, w, h, x, y, w, h, false, 200, true);
     }
 
     private void Slide(bool show, bool animate)
@@ -1071,37 +1076,19 @@ public partial class OverlayWindow : Window
             return;
         }
 
-        TargetFrame(out int x, out int shownY, out int w, out int h);
-        int hiddenY = shownY - h;
-
-        if (!animate)
+        _animTimer.Stop();
+        if (!show)
         {
-            _animTimer.Stop();
-            if (show)
-            {
-                Show();
-                MoveTo(x, shownY, w, h);
-                ShapeWindow();
-            }
-            else
-            {
-                Hide();
-            }
+            Hide();
             UpdateRenderLoop();
             return;
         }
 
-        if (show)
-        {
-            Show();
-            Win32.SetWindowPos(_hwnd, InsertAfter(), x, hiddenY, w, h, Win32.SwpNoactivate | Win32.SwpShowwindow);
-            StartAnim(x, hiddenY, w, h, x, shownY, w, h, false, 180, false);
-        }
-        else
-        {
-            GetWindowRect(out var current);
-            StartAnim(current.Left, current.Top, current.Width, current.Height, x, hiddenY, w, h, true, 180, false);
-        }
+        TargetFrame(out int x, out int shownY, out int w, out int h);
+        Show();
+        MoveTo(x, shownY, w, h);
+        ShapeWindow();
+        KeepTopmost();
         UpdateRenderLoop();
     }
 
@@ -1165,9 +1152,7 @@ public partial class OverlayWindow : Window
         double eased = _animEaseInOut ? EaseInOut(t) : EaseOut(t);
         int x = Lerp(_animFromX, _animToX, eased);
         int y = Lerp(_animFromY, _animToY, eased);
-        int w = Lerp(_animFromW, _animToW, eased);
-        int h = Lerp(_animFromH, _animToH, eased);
-        MoveTo(x, y, w, h);
+        MoveTo(x, y, _animToW, _animToH);
         if (t >= 1)
         {
             _animTimer.Stop();
@@ -1179,10 +1164,10 @@ public partial class OverlayWindow : Window
 
     private void MoveTo(int x, int y, int w, int h)
     {
-        Win32.SetWindowPos(_hwnd, InsertAfter(), x, y, w, h, Win32.SwpNoactivate | Win32.SwpShowwindow);
+        if (!_engine.IsVisible)
+            return;
+        Win32.SetWindowPos(_hwnd, new IntPtr(Win32.HwndTopmost), x, y, w, h, Win32.SwpNoactivate | Win32.SwpShowwindow);
     }
-
-    private IntPtr InsertAfter() => new(_stayOnTop ? Win32.HwndTopmost : Win32.HwndNotopmost);
 
     private void ShapeWindow()
     {

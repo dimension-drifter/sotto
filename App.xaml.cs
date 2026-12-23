@@ -297,9 +297,9 @@ public partial class App : Application
             _settings.Closed += (_, _) =>
             {
                 _settings = null;
-                _overlay?.SetStayOnTop(true);
+                _overlay?.KeepTopmost();
             };
-            _overlay?.SetStayOnTop(false);
+            _overlay?.KeepTopmost();
             _settings.Show();
             _settings.ApplyCaptureAffinity();
         }

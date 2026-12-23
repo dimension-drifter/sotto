@@ -25,8 +25,8 @@ public sealed class SegmentedControl : Control
     private readonly Grid _row = new();
     private readonly TranslateTransform _pillShift = new();
     private readonly SpringAnimator _spring;
-    private readonly SpringAnimator _widthSpring;
     private bool _ready;
+    private double _slotWidth;
 
     public event EventHandler? SelectionChanged;
 
@@ -40,11 +40,10 @@ public sealed class SegmentedControl : Control
     {
         Focusable = false;
         _spring = new SpringAnimator(x => _pillShift.X = x, 480, 35);
-        _widthSpring = new SpringAnimator(w => _pill.Width = Math.Max(0, w), 480, 35);
         _track.CornerRadius = new CornerRadius(10);
         _track.Padding = new Thickness(3);
-        _track.SetResourceReference(Border.BackgroundProperty, "Surface.Track");
-        _track.SetResourceReference(Border.BorderBrushProperty, "Border.Hairline");
+        _track.SetResourceReference(Border.BackgroundProperty, "Studio.SubtleFill");
+        _track.SetResourceReference(Border.BorderBrushProperty, "Studio.Hairline");
         _track.BorderThickness = new Thickness(1);
 
         _pill.CornerRadius = new CornerRadius(8);
@@ -56,13 +55,6 @@ public sealed class SegmentedControl : Control
         _pill.SetResourceReference(Border.BackgroundProperty, "Studio.Elevated");
         _pill.BorderThickness = new Thickness(1);
         _pill.SetResourceReference(Border.BorderBrushProperty, "Studio.HairlineStrong");
-        _pill.Effect = new System.Windows.Media.Effects.DropShadowEffect
-        {
-            BlurRadius = 6,
-            ShadowDepth = 1,
-            Opacity = 0.12,
-            Color = Color.FromRgb(23, 23, 25)
-        };
 
         _root.Children.Add(_track);
         _track.Child = new Grid { Children = { _pill, _row } };
@@ -71,9 +63,19 @@ public sealed class SegmentedControl : Control
         Loaded += (_, _) =>
         {
             _ready = true;
+            RefreshTheme();
             LayoutPill(false);
         };
         SizeChanged += (_, _) => LayoutPill(false);
+    }
+
+    public void RefreshTheme()
+    {
+        _track.SetResourceReference(Border.BackgroundProperty, "Studio.SubtleFill");
+        _track.SetResourceReference(Border.BorderBrushProperty, "Studio.Hairline");
+        _pill.SetResourceReference(Border.BackgroundProperty, "Studio.Elevated");
+        _pill.SetResourceReference(Border.BorderBrushProperty, "Studio.HairlineStrong");
+        Paint();
     }
 
     protected override int VisualChildrenCount => 1;
@@ -132,7 +134,7 @@ public sealed class SegmentedControl : Control
                 button.Style = segmentStyle;
             if (item.FontFamily != null)
                 button.FontFamily = item.FontFamily;
-            button.SetResourceReference(ForegroundProperty, "Text.Secondary");
+            button.SetResourceReference(ForegroundProperty, "Studio.InkSecondary");
             button.Click += (_, _) =>
             {
                 if (SelectedValue == item.Value)
@@ -154,7 +156,7 @@ public sealed class SegmentedControl : Control
             if (child is not Button button)
                 continue;
             bool on = string.Equals(button.Tag as string, SelectedValue, StringComparison.Ordinal);
-            button.SetResourceReference(ForegroundProperty, on ? "Text.Primary" : "Text.Secondary");
+            button.SetResourceReference(ForegroundProperty, on ? "Studio.Ink" : "Studio.InkSecondary");
             button.FontWeight = on ? FontWeights.SemiBold : FontWeights.Medium;
         }
     }
@@ -165,17 +167,15 @@ public sealed class SegmentedControl : Control
             return;
         int index = Math.Max(0, _items.FindIndex(i => i.Value == SelectedValue));
         double slot = _row.ActualWidth / _items.Count;
-        double width = Math.Max(0, slot);
-        double target = index * slot;
+        if (Math.Abs(slot - _slotWidth) > 0.5 || _pill.Width <= 0)
+        {
+            _slotWidth = slot;
+            _pill.Width = Math.Max(0, slot);
+        }
+        double target = Math.Round(index * slot);
         if (!_ready || !animate)
-        {
-            _widthSpring.Snap(width);
             _spring.Snap(target);
-        }
         else
-        {
-            _widthSpring.AnimateTo(width);
             _spring.AnimateTo(target);
-        }
     }
 }

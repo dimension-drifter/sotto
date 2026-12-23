@@ -111,7 +111,7 @@ internal sealed class SpringAnimator
         double dt = now - _last;
         _last = now;
         bool settled = _spring.Step(dt);
-        _apply(_spring.Value);
+        _apply(settled ? _spring.Target : _spring.Value);
         if (settled)
             Stop();
     }

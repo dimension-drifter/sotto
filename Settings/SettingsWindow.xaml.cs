@@ -71,11 +71,6 @@ public partial class SettingsWindow : Window
             new SegmentedItem { Label = "Warm Pearl", Value = "light" },
             new SegmentedItem { Label = "Smoked Carbon", Value = "dark" }
         ]);
-        ThemeSegmentMore.SetItems(
-        [
-            new SegmentedItem { Label = "Warm Pearl", Value = "light" },
-            new SegmentedItem { Label = "Smoked Carbon", Value = "dark" }
-        ]);
         PosSegment.SetItems(
         [
             new SegmentedItem { Label = "Left", Value = "left" },
@@ -273,7 +268,7 @@ public partial class SettingsWindow : Window
             : "M2.2,1.2 L2.2,8.8 L8.6,5 Z");
         PlayLiveDot.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         PlayButton.IsEnabled = !_engine.Settings.VoiceActivation;
-        ShowHideLabel.Text = _engine.IsVisible ? "Hide" : "Show";
+        RefreshShowHideChrome();
         RefreshSpeedChrome();
         UpdateMeter();
         RefreshWordCount();
@@ -298,7 +293,6 @@ public partial class SettingsWindow : Window
         BottomFadeSlider.Value = s.BottomFadeHeight;
         WidthSlider.Value = s.Width;
         HeightSlider.Value = s.Height;
-        SpeedSlider.Value = s.Speed;
         HoverPauseCheck.IsChecked = s.PauseOnHover;
         HoverControlsCheck.IsChecked = s.ShowHoverControls;
         ProgressCheck.IsChecked = s.ShowProgressBar;
@@ -330,7 +324,7 @@ public partial class SettingsWindow : Window
             : "M2.2,1.2 L2.2,8.8 L8.6,5 Z");
         PlayLiveDot.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         PlayButton.IsEnabled = !s.VoiceActivation;
-        ShowHideLabel.Text = _engine.IsVisible ? "Hide" : "Show";
+        RefreshShowHideChrome();
         _loading = false;
     }
 
@@ -350,7 +344,6 @@ public partial class SettingsWindow : Window
         BottomFadeValue.Text = $"{(int)BottomFadeSlider.Value} px";
         WidthValue.Text = $"{(int)WidthSlider.Value} px";
         HeightValue.Text = $"{(int)HeightSlider.Value} px";
-        SpeedValue.Text = $"{(int)SpeedSlider.Value} pt/s";
         FooterSpeedLabel.Text = $"{(int)_engine.Settings.Speed} pt/s";
         ThresholdValue.Text = $"{(int)(ThresholdSlider.Value * 1000)}%";
         IncrementValue.Text = $"{(int)IncrementSlider.Value} pt/s";
@@ -379,7 +372,6 @@ public partial class SettingsWindow : Window
         FontSegment.SelectedValue = _engine.Settings.FontDesign;
         AlignSegment.SelectedValue = _engine.Settings.TextAlignment;
         ThemeSegment.SelectedValue = _engine.Settings.Theme;
-        ThemeSegmentMore.SelectedValue = _engine.Settings.Theme;
         PosSegment.SelectedValue = _engine.Settings.HorizontalAlignment;
         PaintSwatch(ColorTheme, _engine.Settings.TextColor == "theme");
         PaintSwatch(ColorWhite, _engine.Settings.TextColor == "white");
@@ -450,7 +442,7 @@ public partial class SettingsWindow : Window
     private void ClampPopovers()
     {
         double canvas = Math.Max(280, ActualWidth - SidebarColumn.Width.Value - 32);
-        double room = Math.Max(240, ActualHeight - 84);
+        double room = Math.Max(240, ActualHeight - 118);
         FitPopover(StylePopover, AppearancePage, canvas, room);
         FitPopover(PositionPopover, LayoutPage, canvas, room);
         FitPopover(VoicePopover, VoicePageScroll, canvas, room);
@@ -491,6 +483,8 @@ public partial class SettingsWindow : Window
             content.Measure(new Size(inner, double.PositiveInfinity));
             double desired = content.DesiredSize.Height + popover.Padding.Top + popover.Padding.Bottom + popover.BorderThickness.Top + popover.BorderThickness.Bottom;
             double next = desired < 200 ? room : Math.Min(room, Math.Ceiling(desired));
+            if (desired > room)
+                next = room;
             if (Math.Abs(popover.Height - next) > 0.5)
                 popover.Height = next;
         }
@@ -899,13 +893,6 @@ public partial class SettingsWindow : Window
         ApplyTheme(ThemeSegment.SelectedValue);
     }
 
-    private void OnThemeSegmentMoreChanged(object? sender, EventArgs e)
-    {
-        if (_loading || string.IsNullOrWhiteSpace(ThemeSegmentMore.SelectedValue))
-            return;
-        ApplyTheme(ThemeSegmentMore.SelectedValue);
-    }
-
     private void ApplyTheme(string theme)
     {
         if (_engine.Settings.Theme == theme)
@@ -998,11 +985,18 @@ public partial class SettingsWindow : Window
         PaintTheme(light);
         RefreshTiles();
         RefreshShortcutLabels();
+        PaintDockButtons(_tab);
+        FontSegment.RefreshTheme();
+        AlignSegment.RefreshTheme();
+        ThemeSegment.RefreshTheme();
+        PosSegment.RefreshTheme();
     }
 
     private void SetBrush(string key, Color color)
     {
-        Resources[key] = new SolidColorBrush(color);
+        var brush = new SolidColorBrush(color);
+        Resources[key] = brush;
+        Application.Current.Resources[key] = brush;
     }
 
     private void PaintTheme(bool light)
@@ -1078,12 +1072,20 @@ public partial class SettingsWindow : Window
     {
         _railSpring ??= new Sotto.Helpers.SpringAnimator(v =>
         {
-            SidebarColumn.Width = new GridLength(Math.Max(0, v));
-            SidebarBorder.Visibility = v < 1 ? Visibility.Collapsed : Visibility.Visible;
-            ClampPopovers();
+            SidebarShift.X = Math.Round(v - 230);
+            if (v <= 0.5)
+            {
+                SidebarBorder.Visibility = Visibility.Collapsed;
+                SidebarColumn.Width = new GridLength(0);
+                ClampPopovers();
+            }
         }, 420, 34);
         if (open)
+        {
             SidebarBorder.Visibility = Visibility.Visible;
+            SidebarColumn.Width = new GridLength(230);
+            ClampPopovers();
+        }
         _railSpring.AnimateTo(open ? 230 : 0);
     }
 
@@ -1221,25 +1223,25 @@ public partial class SettingsWindow : Window
         PersistLayout();
     }
 
-    private void OnSpeed(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (_loading) return;
-        _engine.Settings.Speed = SpeedSlider.Value;
-        _engine.Notify();
-        _onChanged();
-        RefreshLabels();
-    }
-
     private void RefreshSpeedChrome()
     {
         FooterSpeedLabel.Text = $"{(int)_engine.Settings.Speed} pt/s";
-        if (Math.Abs(SpeedSlider.Value - _engine.Settings.Speed) > 0.1)
-        {
-            _loading = true;
-            SpeedSlider.Value = _engine.Settings.Speed;
-            _loading = false;
-            SpeedValue.Text = $"{(int)_engine.Settings.Speed} pt/s";
-        }
+    }
+
+    private void RefreshShowHideChrome()
+    {
+        bool visible = _engine.IsVisible;
+        ShowHideLabel.Text = visible ? "Hide" : "Show";
+        ShowHideGlyph.Data = Geometry.Parse(visible
+            ? "M1,5 C2.5,2.2 4.3,1.4 6,1.4 C7.7,1.4 9.5,2.2 11,5 C9.5,7.8 7.7,8.6 6,8.6 C4.3,8.6 2.5,7.8 1,5 Z M6,3.6 A1.4,1.4 0 1 0 6.01,3.6 Z"
+            : "M1,5 C2.5,2.2 4.3,1.4 6,1.4 C7.7,1.4 9.5,2.2 11,5 C9.5,7.8 7.7,8.6 6,8.6 C4.3,8.6 2.5,7.8 1,5 Z M2.2,1.6 L9.8,8.4");
+    }
+
+    private void OnPreviewHostSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is not Border host || host.ActualWidth < 1 || host.ActualHeight < 1)
+            return;
+        host.Clip = new RectangleGeometry(new Rect(0, 0, host.ActualWidth, host.ActualHeight), 12, 12);
     }
 
     private void OnSpeedDown(object sender, RoutedEventArgs e)
