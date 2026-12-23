@@ -37,7 +37,7 @@ internal static class ScriptLayout
             "cyan" => Color.FromRgb(103, 208, 229),
             "yellow" => Color.FromRgb(242, 206, 91),
             "magenta" => Color.FromRgb(232, 130, 200),
-            _ => settings.Theme == "light" ? Color.FromRgb(20, 22, 26) : Color.FromRgb(242, 244, 247)
+            _ => settings.Theme == "light" ? Color.FromRgb(28, 27, 24) : Color.FromRgb(242, 241, 236)
         };
     }
 

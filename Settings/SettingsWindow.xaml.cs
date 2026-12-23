@@ -10,8 +10,10 @@ using System.Windows.Media.Animation;
 using System.Windows.Navigation;
 using System.Windows.Threading;
 using Microsoft.Win32;
+using Sotto.Controls;
 using Sotto.Model;
 using Sotto.Native;
+using Sotto.Overlay;
 using Sotto.Services;
 
 namespace Sotto.Settings;
@@ -50,7 +52,31 @@ public partial class SettingsWindow : Window
         _setShortcuts = setShortcuts;
         _hotkeyStatus = hotkeyStatus;
         InitializeComponent();
-        VersionLabel.Text = "Sotto " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.1.0");
+        VersionLabel.Text = "Sotto " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.2.0");
+        FontSegment.SetItems(
+        [
+            new SegmentedItem { Label = "Sans", Value = "default" },
+            new SegmentedItem { Label = "Serif", Value = "serif" },
+            new SegmentedItem { Label = "Rounded", Value = "rounded" },
+            new SegmentedItem { Label = "Mono", Value = "monospaced" }
+        ]);
+        AlignSegment.SetItems(
+        [
+            new SegmentedItem { Label = "Left", Value = "leading" },
+            new SegmentedItem { Label = "Center", Value = "center" },
+            new SegmentedItem { Label = "Right", Value = "trailing" }
+        ]);
+        ThemeSegment.SetItems(
+        [
+            new SegmentedItem { Label = "Dark", Value = "dark" },
+            new SegmentedItem { Label = "Light", Value = "light" }
+        ]);
+        PosSegment.SetItems(
+        [
+            new SegmentedItem { Label = "Left", Value = "left" },
+            new SegmentedItem { Label = "Center", Value = "center" },
+            new SegmentedItem { Label = "Right", Value = "right" }
+        ]);
         DataObject.AddPastingHandler(ScriptEditor, OnScriptPaste);
         _pasteBadgeTimer.Tick += (_, _) =>
         {
@@ -59,6 +85,7 @@ public partial class SettingsWindow : Window
         };
         PreviewKeyDown += OnPreviewKeyDown;
         SizeChanged += (_, _) => ApplyResponsiveLayout();
+        LayoutPreviewHost.SizeChanged += (_, _) => RefreshPreviews();
         _engine.Changed += OnEngineChanged;
         Loaded += (_, _) =>
         {
@@ -82,6 +109,8 @@ public partial class SettingsWindow : Window
     {
         base.OnSourceInitialized(e);
         var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        int dark = _engine.Settings.Theme == "light" ? 0 : 1;
+        Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
         int corner = Win32.DwmwcpRound;
         Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaWindowCornerPreference, ref corner, sizeof(int));
         ApplyCaptureAffinity();
@@ -323,6 +352,7 @@ public partial class SettingsWindow : Window
         PlayFooterGlyph.Data = Geometry.Parse(busy
             ? "M2,1.5 L4,1.5 L4,8.5 L2,8.5 Z M6,1.5 L8,1.5 L8,8.5 L6,8.5 Z"
             : "M2.2,1.2 L2.2,8.8 L8.6,5 Z");
+        PlayLiveDot.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         PlayButton.IsEnabled = !_engine.Settings.VoiceActivation;
         ShowHideLabel.Text = _engine.IsVisible ? "Hide" : "Show";
         RefreshSpeedChrome();
@@ -373,11 +403,13 @@ public partial class SettingsWindow : Window
         RefreshLabels();
         RefreshTiles();
         RefreshVisibility();
+        RefreshPreviews();
         bool busy = _engine.IsPlaying || _engine.IsCountingDown;
         PlayLabel.Text = busy ? "Pause" : "Play";
         PlayFooterGlyph.Data = Geometry.Parse(busy
             ? "M2,1.5 L4,1.5 L4,8.5 L2,8.5 Z M6,1.5 L8,1.5 L8,8.5 L6,8.5 Z"
             : "M2.2,1.2 L2.2,8.8 L8.6,5 Z");
+        PlayLiveDot.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         PlayButton.IsEnabled = !s.VoiceActivation;
         ShowHideLabel.Text = _engine.IsVisible ? "Hide" : "Show";
         _loading = false;
@@ -419,43 +451,33 @@ public partial class SettingsWindow : Window
         VoiceDetails.Visibility = VoiceCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         ShortcutDetails.Visibility = ShortcutsCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         CountdownPanel.Visibility = CountdownCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        DockRow.Visibility = FloatCheck.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+        PosSegment.Visibility = FloatCheck.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+        DockRow.Visibility = Visibility.Collapsed;
     }
 
     private void RefreshTiles()
     {
-        PaintTile(FontDefault, _engine.Settings.FontDesign == "default");
-        PaintTile(FontSerif, _engine.Settings.FontDesign == "serif");
-        PaintTile(FontRounded, _engine.Settings.FontDesign == "rounded");
-        PaintTile(FontMono, _engine.Settings.FontDesign == "monospaced");
-        PaintTile(AlignLeft, _engine.Settings.TextAlignment == "leading");
-        PaintTile(AlignCenter, _engine.Settings.TextAlignment == "center");
-        PaintTile(AlignRight, _engine.Settings.TextAlignment == "trailing");
-        PaintTile(PosLeft, _engine.Settings.HorizontalAlignment == "left");
-        PaintTile(PosCenter, _engine.Settings.HorizontalAlignment == "center");
-        PaintTile(PosRight, _engine.Settings.HorizontalAlignment == "right");
-        PaintTile(ColorTheme, _engine.Settings.TextColor == "theme");
-        PaintTile(ColorWhite, _engine.Settings.TextColor == "white");
-        PaintTile(ColorBlack, _engine.Settings.TextColor == "black");
-        PaintTile(ColorGreen, _engine.Settings.TextColor == "green");
-        PaintTile(ColorCyan, _engine.Settings.TextColor == "cyan");
-        PaintTile(ColorYellow, _engine.Settings.TextColor == "yellow");
-        PaintTile(ColorMagenta, _engine.Settings.TextColor == "magenta");
+        FontSegment.SelectedValue = _engine.Settings.FontDesign;
+        AlignSegment.SelectedValue = _engine.Settings.TextAlignment;
+        ThemeSegment.SelectedValue = _engine.Settings.Theme;
+        PosSegment.SelectedValue = _engine.Settings.HorizontalAlignment;
+        PaintSwatch(ColorTheme, _engine.Settings.TextColor == "theme");
+        PaintSwatch(ColorWhite, _engine.Settings.TextColor == "white");
+        PaintSwatch(ColorBlack, _engine.Settings.TextColor == "black");
+        PaintSwatch(ColorGreen, _engine.Settings.TextColor == "green");
+        PaintSwatch(ColorCyan, _engine.Settings.TextColor == "cyan");
+        PaintSwatch(ColorYellow, _engine.Settings.TextColor == "yellow");
+        PaintSwatch(ColorMagenta, _engine.Settings.TextColor == "magenta");
         PaintTab(TabScript, _tab == "script");
         PaintTab(TabAppearance, _tab == "appearance");
         PaintTab(TabLayout, _tab == "layout");
         PaintTab(TabBehavior, _tab == "behavior");
         PaintTab(TabVoice, _tab == "voice");
         PaintTab(TabShortcuts, _tab == "shortcuts");
+        RefreshPreviews();
     }
 
-    private void PaintTile(Button button, bool selected)
-    {
-        button.Background = new SolidColorBrush(selected ? _palette.AccentSoft : _palette.Control);
-        button.Foreground = new SolidColorBrush(selected ? _palette.Accent : _palette.Text);
-        button.BorderBrush = new SolidColorBrush(selected ? _palette.Accent : _palette.BorderControl);
-        button.BorderThickness = new Thickness(selected ? 1.5 : 1);
-    }
+    private static void PaintSwatch(ColorSwatchDot dot, bool selected) => dot.IsSelected = selected;
 
     private void PaintTab(Button button, bool selected)
     {
@@ -656,7 +678,7 @@ public partial class SettingsWindow : Window
             var range = new TextRange(start, end);
             range.ApplyPropertyValue(TextElement.FontStyleProperty, FontStyles.Italic);
             range.ApplyPropertyValue(TextElement.ForegroundProperty, new SolidColorBrush(_palette.Tertiary));
-            range.ApplyPropertyValue(TextElement.BackgroundProperty, new SolidColorBrush(_palette.AccentSoft));
+            range.ApplyPropertyValue(TextElement.BackgroundProperty, Brushes.Transparent);
         }
         _highlighting = false;
     }
@@ -695,6 +717,7 @@ public partial class SettingsWindow : Window
         RefreshLabels();
         RefreshTiles();
         RefreshVisibility();
+        RefreshPreviews();
     }
 
     private void OnFontClick(object sender, RoutedEventArgs e)
@@ -702,6 +725,14 @@ public partial class SettingsWindow : Window
         if (_loading || sender is not Button { Tag: string design })
             return;
         _engine.Settings.FontDesign = design;
+        PersistLayout();
+    }
+
+    private void OnFontSegmentChanged(object? sender, EventArgs e)
+    {
+        if (_loading || string.IsNullOrWhiteSpace(FontSegment.SelectedValue))
+            return;
+        _engine.Settings.FontDesign = FontSegment.SelectedValue;
         PersistLayout();
     }
 
@@ -713,11 +744,27 @@ public partial class SettingsWindow : Window
         PersistLayout();
     }
 
+    private void OnAlignSegmentChanged(object? sender, EventArgs e)
+    {
+        if (_loading || string.IsNullOrWhiteSpace(AlignSegment.SelectedValue))
+            return;
+        _engine.Settings.TextAlignment = AlignSegment.SelectedValue;
+        PersistLayout();
+    }
+
     private void OnPosClick(object sender, RoutedEventArgs e)
     {
         if (_loading || sender is not Button { Tag: string pos })
             return;
         _engine.Settings.HorizontalAlignment = pos;
+        PersistLayout();
+    }
+
+    private void OnPosSegmentChanged(object? sender, EventArgs e)
+    {
+        if (_loading || string.IsNullOrWhiteSpace(PosSegment.SelectedValue))
+            return;
+        _engine.Settings.HorizontalAlignment = PosSegment.SelectedValue;
         PersistLayout();
     }
 
@@ -739,10 +786,25 @@ public partial class SettingsWindow : Window
     {
         if (_loading || sender is not Button { Tag: string theme })
             return;
+        ApplyTheme(theme);
+    }
+
+    private void OnThemeSegmentChanged(object? sender, EventArgs e)
+    {
+        if (_loading || string.IsNullOrWhiteSpace(ThemeSegment.SelectedValue))
+            return;
+        ApplyTheme(ThemeSegment.SelectedValue);
+    }
+
+    private void ApplyTheme(string theme)
+    {
         if (_engine.Settings.Theme == theme)
             return;
         _engine.Settings.Theme = theme;
         ApplyChrome(theme == "light");
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        int dark = theme == "light" ? 0 : 1;
+        Win32.DwmSetWindowAttribute(hwnd, Win32.DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
         if (SystemParameters.ClientAreaAnimation)
         {
             var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
@@ -757,19 +819,30 @@ public partial class SettingsWindow : Window
         SetBrush("WindowBrush", _palette.Window);
         SetBrush("SidebarBrush", _palette.Sidebar);
         SetBrush("CardBrush", _palette.Card);
-        Resources["CardSurfaceBrush"] = new LinearGradientBrush(_palette.CardTop, _palette.Card, new Point(0, 0), new Point(0, 1));
+        SetBrush("CardSurfaceBrush", _palette.Card);
+        SetBrush("Surface.Base", _palette.Window);
+        SetBrush("Surface.Canvas", _palette.Sidebar);
+        SetBrush("Surface.Card", _palette.Card);
+        SetBrush("Surface.Control", _palette.Control);
+        SetBrush("Surface.Track", _palette.Track);
         SetBrush("SurfaceHoverBrush", _palette.SurfaceHover);
         SetBrush("SurfacePressBrush", _palette.SurfacePress);
         SetBrush("ElevatedBrush", _palette.Elevated);
         SetBrush("InputBrush", _palette.Input);
         SetBrush("TextBrush", _palette.Text);
+        SetBrush("Text.Primary", _palette.Text);
+        SetBrush("Text.Secondary", _palette.Secondary);
+        SetBrush("Text.Muted", _palette.Tertiary);
         SetBrush("SecondaryBrush", _palette.Secondary);
         SetBrush("TertiaryBrush", _palette.Tertiary);
         SetBrush("HairlineBrush", _palette.Hairline);
+        SetBrush("Border.Hairline", _palette.Hairline);
+        SetBrush("Border.Strong", _palette.BorderControl);
         SetBrush("BorderControlBrush", _palette.BorderControl);
         SetBrush("AccentBrush", _palette.Accent);
-        Resources["AccentGradientBrush"] = new LinearGradientBrush(_palette.Accent, _palette.AccentEnd, new Point(0, 0), new Point(1, 0));
+        SetBrush("Accent.Tally", _palette.Accent);
         SetBrush("AccentSoftBrush", _palette.AccentSoft);
+        SetBrush("Accent.TallyWash", _palette.AccentSoft);
         SetBrush("AccentOnSolidBrush", _palette.AccentOnSolid);
         SetBrush("ControlBrush", _palette.Control);
         SetBrush("TrackBrush", _palette.Track);
@@ -825,6 +898,28 @@ public partial class SettingsWindow : Window
         {
             e.Handled = true;
             Close();
+            return;
+        }
+
+        if (Keyboard.Modifiers != ModifierKeys.None)
+            return;
+        if (e.OriginalSource is TextBox or RichTextBox)
+            return;
+
+        if (e.Key == Key.Space)
+        {
+            e.Handled = true;
+            _engine.TogglePlay(fromKeyboard: true);
+        }
+        else if (e.Key == Key.R)
+        {
+            e.Handled = true;
+            OnReset(this, new RoutedEventArgs());
+        }
+        else if (e.Key == Key.H)
+        {
+            e.Handled = true;
+            _engine.ToggleVisible(animate: true);
         }
     }
 
@@ -1041,6 +1136,8 @@ public partial class SettingsWindow : Window
     {
         int words = ScriptSections.WordCount(_engine.Settings.Script);
         WordCountLabel.Text = words + " words · " + ScriptSections.ReadTimeLabel(words);
+        if (ScriptTitleLabel != null)
+            ScriptTitleLabel.Text = _engine.Settings.ActiveScript().Name;
     }
 
     private void RefreshSections()
@@ -1069,8 +1166,8 @@ public partial class SettingsWindow : Window
             var button = new Button
             {
                 Style = (Style)FindResource("CueRowButton"),
-                Background = new SolidColorBrush(active ? _palette.AccentSoft : _palette.Control),
-                BorderBrush = new SolidColorBrush(active ? _palette.Accent : _palette.BorderControl)
+                Background = new SolidColorBrush(active ? _palette.Control : Colors.Transparent),
+                BorderThickness = new Thickness(0)
             };
             var grid = new Grid();
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
@@ -1083,26 +1180,17 @@ public partial class SettingsWindow : Window
                 Foreground = new SolidColorBrush(active ? _palette.Accent : _palette.Tertiary),
                 VerticalAlignment = VerticalAlignment.Center
             };
-            var copy = new StackPanel();
-            copy.Children.Add(new TextBlock
+            var copy = new TextBlock
             {
                 Text = captured.Title,
                 FontSize = 12.5,
                 FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium,
                 Foreground = new SolidColorBrush(_palette.Text),
-                TextTrimming = TextTrimming.CharacterEllipsis
-            });
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center
+            };
             if (!string.IsNullOrWhiteSpace(captured.Preview))
-            {
-                copy.Children.Add(new TextBlock
-                {
-                    Text = captured.Preview,
-                    FontSize = 11,
-                    Foreground = new SolidColorBrush(_palette.Secondary),
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    Margin = new Thickness(0, 1, 0, 0)
-                });
-            }
+                button.ToolTip = captured.Preview;
             Grid.SetColumn(copy, 1);
             grid.Children.Add(number);
             grid.Children.Add(copy);
@@ -1112,6 +1200,15 @@ public partial class SettingsWindow : Window
                 _engine.JumpTo(Sotto.Overlay.ScriptLayout.OffsetForIndex(_engine.Settings, captured.StartIndex));
             };
             SectionJumpList.Children.Add(button);
+        }
+
+        if (current >= 0 && current < SectionJumpList.Children.Count)
+        {
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (current < SectionJumpList.Children.Count && SectionJumpList.Children[current] is FrameworkElement row)
+                    row.BringIntoView();
+            }, DispatcherPriority.Loaded);
         }
     }
 
@@ -1440,5 +1537,63 @@ public partial class SettingsWindow : Window
         RefreshShortcutLabels();
         RefreshLabels();
         _onChanged();
+    }
+
+    private void RefreshPreviews()
+    {
+        if (AppearancePreview == null || LayoutOverlayPreview == null)
+            return;
+
+        var settings = _engine.Settings;
+        AppearancePreview.FontFamily = ScriptLayout.ResolveFont(settings.FontDesign);
+        AppearancePreview.FontSize = Math.Max(11, Math.Min(22, settings.FontSize));
+        AppearancePreview.LineHeight = Math.Max(AppearancePreview.FontSize * 1.2, AppearancePreview.FontSize + settings.LineSpacing);
+        AppearancePreview.TextAlignment = ScriptLayout.ResolveAlign(settings.TextAlignment);
+        AppearancePreview.Foreground = new SolidColorBrush(ScriptLayout.ResolveTextColor(settings));
+        var previewLines = settings.Script.Replace("\r\n", "\n").Split('\n')
+            .Select(l => l.Trim())
+            .Where(l => l.Length > 0 && !l.StartsWith('#'))
+            .Take(3)
+            .ToArray();
+        AppearancePreview.Text = previewLines.Length == 0 ? "Preview" : string.Join("\n", previewLines);
+        if (LayoutOverlayPreviewText != null)
+        {
+            LayoutOverlayPreviewText.Text = "Welcome";
+            LayoutOverlayPreviewText.FontFamily = ScriptLayout.ResolveFont(settings.FontDesign);
+            LayoutOverlayPreviewText.Foreground = new SolidColorBrush(ScriptLayout.ResolveTextColor(settings));
+        }
+
+        var fadeColor = settings.Theme == "light" ? Color.FromRgb(242, 240, 234) : Color.FromRgb(22, 22, 20);
+        AppearancePreviewTopFade.Visibility = settings.EnableTopFade ? Visibility.Visible : Visibility.Collapsed;
+        AppearancePreviewBottomFade.Visibility = settings.EnableBottomFade ? Visibility.Visible : Visibility.Collapsed;
+        AppearancePreviewTopFade.Fill = new LinearGradientBrush(fadeColor, Color.FromArgb(0, fadeColor.R, fadeColor.G, fadeColor.B), 90);
+        AppearancePreviewBottomFade.Fill = new LinearGradientBrush(Color.FromArgb(0, fadeColor.R, fadeColor.G, fadeColor.B), fadeColor, 90);
+
+        double hostW = Math.Max(80, LayoutPreviewHost.ActualWidth);
+        double hostH = Math.Max(60, LayoutPreviewHost.ActualHeight);
+        double scale = Math.Min(hostW / 640.0, hostH / 360.0);
+        LayoutOverlayPreview.Width = Math.Max(28, settings.Width * scale);
+        LayoutOverlayPreview.Height = Math.Max(18, settings.Height * scale);
+        if (settings.Floating)
+        {
+            LayoutOverlayPreview.HorizontalAlignment = HorizontalAlignment.Center;
+            LayoutOverlayPreview.VerticalAlignment = VerticalAlignment.Center;
+            LayoutOverlayPreview.Margin = new Thickness(0);
+        }
+        else
+        {
+            LayoutOverlayPreview.VerticalAlignment = VerticalAlignment.Top;
+            LayoutOverlayPreview.HorizontalAlignment = settings.HorizontalAlignment switch
+            {
+                "left" => HorizontalAlignment.Left,
+                "right" => HorizontalAlignment.Right,
+                _ => HorizontalAlignment.Center
+            };
+            LayoutOverlayPreview.Margin = new Thickness(8, 14, 8, 0);
+        }
+        if (LayoutOverlayPreviewText != null)
+            LayoutOverlayPreviewText.Visibility = LayoutOverlayPreview.Width >= 56 && LayoutOverlayPreview.Height >= 24
+                ? Visibility.Visible
+                : Visibility.Collapsed;
     }
 }

@@ -32,6 +32,8 @@ public partial class ConfirmWindow : Window
         SourceInitialized += (_, _) =>
         {
             var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            int dark = light ? 0 : 1;
+            Native.Win32.DwmSetWindowAttribute(hwnd, Native.Win32.DwmwaUseImmersiveDarkMode, ref dark, sizeof(int));
             int corner = Native.Win32.DwmwcpRound;
             Native.Win32.DwmSetWindowAttribute(hwnd, Native.Win32.DwmwaWindowCornerPreference, ref corner, sizeof(int));
             bool hide = hideFromCapture || owner is SettingsWindow settings && settings.HideFromCapture;
@@ -111,8 +113,8 @@ public partial class ConfirmWindow : Window
         CancelButton.Foreground = new SolidColorBrush(palette.Text);
         if (OkButton.Content as string == "Delete")
         {
-            OkButton.Background = new SolidColorBrush(palette.Danger);
-            OkButton.Foreground = Brushes.White;
+            OkButton.Background = new SolidColorBrush(palette.DangerSoft);
+            OkButton.Foreground = new SolidColorBrush(palette.Danger);
         }
         else
         {

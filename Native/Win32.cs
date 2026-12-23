@@ -41,6 +41,7 @@ internal static class Win32
     public const uint WdaMonitor = 0x00000001;
     public const uint WdaExcludefromcapture = 0x00000011;
 
+    public const int DwmwaUseImmersiveDarkMode = 20;
     public const int DwmwaWindowCornerPreference = 33;
     public const int DwmwcpDonotround = 1;
     public const int DwmwcpRound = 2;

@@ -1,0 +1,80 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <Color x:Key="Surface.Base.Color">#111110</Color>
+    <Color x:Key="Surface.Canvas.Color">#161614</Color>
+    <Color x:Key="Surface.Card.Color">#1C1C1A</Color>
+    <Color x:Key="Surface.Control.Color">#262623</Color>
+    <Color x:Key="Surface.Track.Color">#121210</Color>
+    <Color x:Key="Border.Hairline.Color">#14FFFFFF</Color>
+    <Color x:Key="Border.Strong.Color">#24FFFFFF</Color>
+    <Color x:Key="Text.Primary.Color">#F2F1EC</Color>
+    <Color x:Key="Text.Secondary.Color">#9D9B93</Color>
+    <Color x:Key="Text.Muted.Color">#6B6962</Color>
+    <Color x:Key="Accent.Tally.Color">#E04F33</Color>
+    <Color x:Key="Accent.TallyWash.Color">#22E04F33</Color>
+    <Color x:Key="Semantic.Danger.Color">#E04F33</Color>
+    <Color x:Key="Semantic.DangerWash.Color">#22E04F33</Color>
+
+    <SolidColorBrush x:Key="Surface.Base" Color="{StaticResource Surface.Base.Color}" />
+    <SolidColorBrush x:Key="Surface.Canvas" Color="{StaticResource Surface.Canvas.Color}" />
+    <SolidColorBrush x:Key="Surface.Card" Color="{StaticResource Surface.Card.Color}" />
+    <SolidColorBrush x:Key="Surface.Control" Color="{StaticResource Surface.Control.Color}" />
+    <SolidColorBrush x:Key="Surface.Track" Color="{StaticResource Surface.Track.Color}" />
+    <SolidColorBrush x:Key="Border.Hairline" Color="{StaticResource Border.Hairline.Color}" />
+    <SolidColorBrush x:Key="Border.Strong" Color="{StaticResource Border.Strong.Color}" />
+    <SolidColorBrush x:Key="Text.Primary" Color="{StaticResource Text.Primary.Color}" />
+    <SolidColorBrush x:Key="Text.Secondary" Color="{StaticResource Text.Secondary.Color}" />
+    <SolidColorBrush x:Key="Text.Muted" Color="{StaticResource Text.Muted.Color}" />
+    <SolidColorBrush x:Key="Accent.Tally" Color="{StaticResource Accent.Tally.Color}" />
+    <SolidColorBrush x:Key="Accent.TallyWash" Color="{StaticResource Accent.TallyWash.Color}" />
+    <SolidColorBrush x:Key="Semantic.Danger" Color="{StaticResource Semantic.Danger.Color}" />
+    <SolidColorBrush x:Key="Semantic.DangerWash" Color="{StaticResource Semantic.DangerWash.Color}" />
+
+    <LinearGradientBrush x:Key="Border.SpecularTop" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#1CFFFFFF" Offset="0" />
+        <GradientStop Color="#00FFFFFF" Offset="1" />
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="WindowBrush" Color="{StaticResource Surface.Base.Color}" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="{StaticResource Surface.Canvas.Color}" />
+    <SolidColorBrush x:Key="CardBrush" Color="{StaticResource Surface.Card.Color}" />
+    <SolidColorBrush x:Key="CardSurfaceBrush" Color="{StaticResource Surface.Card.Color}" />
+    <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#2E2E2A" />
+    <SolidColorBrush x:Key="SurfacePressBrush" Color="#353531" />
+    <SolidColorBrush x:Key="ElevatedBrush" Color="{StaticResource Surface.Card.Color}" />
+    <SolidColorBrush x:Key="InputBrush" Color="{StaticResource Surface.Track.Color}" />
+    <SolidColorBrush x:Key="TextBrush" Color="{StaticResource Text.Primary.Color}" />
+    <SolidColorBrush x:Key="SecondaryBrush" Color="{StaticResource Text.Secondary.Color}" />
+    <SolidColorBrush x:Key="TertiaryBrush" Color="{StaticResource Text.Muted.Color}" />
+    <SolidColorBrush x:Key="HairlineBrush" Color="{StaticResource Border.Hairline.Color}" />
+    <SolidColorBrush x:Key="BorderControlBrush" Color="{StaticResource Border.Strong.Color}" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Accent.Tally.Color}" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource Accent.TallyWash.Color}" />
+    <SolidColorBrush x:Key="AccentOnSolidBrush" Color="{StaticResource Text.Primary.Color}" />
+    <SolidColorBrush x:Key="ControlBrush" Color="{StaticResource Surface.Control.Color}" />
+    <SolidColorBrush x:Key="TrackBrush" Color="{StaticResource Surface.Track.Color}" />
+    <SolidColorBrush x:Key="SwitchOffBrush" Color="#3A3A36" />
+    <SolidColorBrush x:Key="DoneBrush" Color="{StaticResource Surface.Control.Color}" />
+    <SolidColorBrush x:Key="DoneTextBrush" Color="{StaticResource Text.Primary.Color}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource Semantic.Danger.Color}" />
+    <SolidColorBrush x:Key="DangerSoftBrush" Color="{StaticResource Semantic.DangerWash.Color}" />
+    <SolidColorBrush x:Key="VoiceBrush" Color="{StaticResource Accent.Tally.Color}" />
+    <SolidColorBrush x:Key="ScrollThumbIdleBrush" Color="#2CFFFFFF" />
+    <SolidColorBrush x:Key="ScrollThumbHoverBrush" Color="#64FFFFFF" />
+
+    <FontFamily x:Key="UiFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="UiDisplayFont">Segoe UI Variable Display, Segoe UI</FontFamily>
+    <FontFamily x:Key="UiNumeralFont">Segoe UI Variable Text, Segoe UI</FontFamily>
+
+    <sys:Double x:Key="Space.1">4</sys:Double>
+    <sys:Double x:Key="Space.2">8</sys:Double>
+    <sys:Double x:Key="Space.3">12</sys:Double>
+    <sys:Double x:Key="Space.4">16</sys:Double>
+    <sys:Double x:Key="Radius.Inner">6</sys:Double>
+    <sys:Double x:Key="Radius.Outer">10</sys:Double>
+    <CornerRadius x:Key="Corner.Inner">6</CornerRadius>
+    <CornerRadius x:Key="Corner.Outer">10</CornerRadius>
+    <Thickness x:Key="Hairline.Thickness">1</Thickness>
+</ResourceDictionary>
