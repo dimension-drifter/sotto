@@ -112,7 +112,10 @@
                             <DockPanel x:Name="ScriptEditorPanel" Grid.Column="1" Margin="24,16,24,88">
                                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12" MaxWidth="680" HorizontalAlignment="Center" Width="680">
                                     <DockPanel DockPanel.Dock="Right">
-                                        <Button x:Name="DeleteScriptButton" Style="{StaticResource GhostIconButton}" Click="OnScriptMenu" ToolTip="Script actions" Margin="4,0,0,0" Width="28" Height="28">
+                                        <Button x:Name="DeleteScriptButton" Style="{StaticResource GhostIconButton}" Click="OnScriptMenu" ToolTip="Script actions" Margin="4,0,0,0" Width="28" Height="28" Background="{DynamicResource Studio.SubtleFill}">
+                                            <Button.RenderTransform>
+                                                <TranslateTransform x:Name="ScriptMenuShift" />
+                                            </Button.RenderTransform>
                                             <Button.ContextMenu>
                                                 <ContextMenu>
                                                     <MenuItem Header="Rename" Click="OnRenameScript" />
@@ -121,11 +124,7 @@
                                                     <MenuItem Header="Delete" Click="OnDeleteScript" />
                                                 </ContextMenu>
                                             </Button.ContextMenu>
-                                            <Grid Width="16" Height="16">
-                                                <Ellipse Width="3.5" Height="3.5" Fill="{DynamicResource Studio.Ink}" HorizontalAlignment="Left" VerticalAlignment="Center" />
-                                                <Ellipse Width="3.5" Height="3.5" Fill="{DynamicResource Studio.Ink}" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                                                <Ellipse Width="3.5" Height="3.5" Fill="{DynamicResource Studio.Ink}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                            </Grid>
+                                            <Path Width="20" Height="20" Fill="{DynamicResource Studio.Ink}" SnapsToDevicePixels="True" Data="M4,10 A2.7,2.7 0 1 1 4.01,10 Z M10,10 A2.7,2.7 0 1 1 10.01,10 Z M16,10 A2.7,2.7 0 1 1 16.01,10 Z" />
                                         </Button>
                                     </DockPanel>
                                     <StackPanel>
@@ -245,12 +244,12 @@
                                         <TextBlock Text="Style" FontFamily="{StaticResource Font.Display}" FontSize="20" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <TextBlock Text="PREVIEW" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,4" />
-                                    <Border Height="60" Background="{DynamicResource Hud.Surface}" CornerRadius="12" Margin="0,0,0,6" ClipToBounds="True" BorderBrush="#24FFFFFF" BorderThickness="1">
+                                    <Border MinHeight="84" Background="{DynamicResource Hud.Surface}" CornerRadius="12" Margin="0,0,0,6" Padding="18,10,16,10" ClipToBounds="True" BorderBrush="#24FFFFFF" BorderThickness="1">
                                         <Grid>
-                                            <TextBlock x:Name="AppearancePreview" Margin="16,8,12,8" TextWrapping="Wrap" Foreground="{DynamicResource Hud.TextActive}" />
-                                            <Path Width="6" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="6,0,0,0" Fill="{DynamicResource Hud.TextActive}" Opacity="0.55" Data="M0,0 L6,4 L0,8 Z" />
-                                            <Rectangle x:Name="AppearancePreviewTopFade" VerticalAlignment="Top" Height="14" IsHitTestVisible="False" />
-                                            <Rectangle x:Name="AppearancePreviewBottomFade" VerticalAlignment="Bottom" Height="14" IsHitTestVisible="False" />
+                                            <TextBlock x:Name="AppearancePreview" TextWrapping="Wrap" TextTrimming="None" Foreground="{DynamicResource Hud.TextActive}" />
+                                            <Path Width="6" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-12,0,0,0" Fill="{DynamicResource Hud.TextActive}" Opacity="0.55" Data="M0,0 L6,4 L0,8 Z" />
+                                            <Rectangle x:Name="AppearancePreviewTopFade" VerticalAlignment="Top" Height="12" Margin="-18,-10,-16,0" IsHitTestVisible="False" />
+                                            <Rectangle x:Name="AppearancePreviewBottomFade" VerticalAlignment="Bottom" Height="12" Margin="-18,0,-16,-10" IsHitTestVisible="False" />
                                         </Grid>
                                     </Border>
                                     <TextBlock Text="TYPE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,4" />

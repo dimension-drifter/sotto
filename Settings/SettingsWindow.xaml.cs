@@ -450,10 +450,31 @@ public partial class SettingsWindow : Window
     private void ClampPopovers()
     {
         double canvas = Math.Max(280, ActualWidth - SidebarColumn.Width.Value - 32);
-        double room = Math.Max(240, ActualHeight - 100);
+        double room = Math.Max(240, ActualHeight - 84);
         FitPopover(StylePopover, AppearancePage, canvas, room);
         FitPopover(PositionPopover, LayoutPage, canvas, room);
         FitPopover(VoicePopover, VoicePageScroll, canvas, room);
+        PlaceScriptMenu();
+    }
+
+    private void PlaceScriptMenu()
+    {
+        if (ScriptMenuShift == null || DeleteScriptButton == null || StylePopover == null)
+            return;
+        ScriptMenuShift.X = 0;
+        if (StylePopover.Visibility != Visibility.Visible || StylePopover.ActualWidth < 1 || DeleteScriptButton.ActualWidth < 1)
+            return;
+        Point menuOrigin = DeleteScriptButton.TransformToAncestor(this).Transform(new Point(0, 0));
+        Point popOrigin = StylePopover.TransformToAncestor(this).Transform(new Point(0, 0));
+        double menuRight = menuOrigin.X + DeleteScriptButton.ActualWidth;
+        double menuBottom = menuOrigin.Y + DeleteScriptButton.ActualHeight;
+        bool overlaps = menuRight > popOrigin.X
+            && menuOrigin.X < popOrigin.X + StylePopover.ActualWidth
+            && menuBottom > popOrigin.Y
+            && menuOrigin.Y < popOrigin.Y + StylePopover.ActualHeight;
+        if (!overlaps)
+            return;
+        ScriptMenuShift.X = popOrigin.X - 10 - menuRight;
     }
 
     private static void FitPopover(Border popover, ScrollViewer scroll, double canvas, double room)
@@ -1756,7 +1777,7 @@ public partial class SettingsWindow : Window
         var settings = _engine.Settings;
         AppearancePreview.FontFamily = ScriptLayout.ResolveFont(settings.FontDesign);
         AppearancePreview.FontSize = Math.Max(11, Math.Min(22, settings.FontSize));
-        AppearancePreview.LineHeight = Math.Max(AppearancePreview.FontSize * 1.2, AppearancePreview.FontSize + settings.LineSpacing);
+        AppearancePreview.LineHeight = Math.Max(AppearancePreview.FontSize + 3, AppearancePreview.FontSize * 1.2);
         AppearancePreview.TextAlignment = ScriptLayout.ResolveAlign(settings.TextAlignment);
         AppearancePreview.Foreground = new SolidColorBrush(ScriptLayout.ResolveTextColor(settings));
         var previewLines = settings.Script.Replace("\r\n", "\n").Split('\n')
@@ -1764,7 +1785,7 @@ public partial class SettingsWindow : Window
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .Take(3)
             .ToArray();
-        AppearancePreview.Text = previewLines.Length == 0 ? "Preview" : string.Join("\n", previewLines);
+        AppearancePreview.Text = previewLines.Length == 0 ? "Preview" : previewLines[0];
         if (LayoutOverlayPreviewText != null)
         {
             LayoutOverlayPreviewText.Text = "Welcome";
@@ -1778,10 +1799,10 @@ public partial class SettingsWindow : Window
         AppearancePreviewTopFade.Fill = new LinearGradientBrush(fadeColor, Color.FromArgb(0, fadeColor.R, fadeColor.G, fadeColor.B), 90);
         AppearancePreviewBottomFade.Fill = new LinearGradientBrush(Color.FromArgb(0, fadeColor.R, fadeColor.G, fadeColor.B), fadeColor, 90);
         var previewMask = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
-        previewMask.GradientStops.Add(new GradientStop(Color.FromArgb(40, 255, 255, 255), 0));
-        previewMask.GradientStops.Add(new GradientStop(Colors.White, 0.22));
-        previewMask.GradientStops.Add(new GradientStop(Colors.White, 0.72));
-        previewMask.GradientStops.Add(new GradientStop(Color.FromArgb(40, 255, 255, 255), 1));
+        previewMask.GradientStops.Add(new GradientStop(Color.FromArgb(180, 255, 255, 255), 0));
+        previewMask.GradientStops.Add(new GradientStop(Colors.White, 0.12));
+        previewMask.GradientStops.Add(new GradientStop(Colors.White, 0.88));
+        previewMask.GradientStops.Add(new GradientStop(Color.FromArgb(180, 255, 255, 255), 1));
         AppearancePreview.OpacityMask = previewMask;
 
         double hostW = Math.Max(80, LayoutPreviewHost.ActualWidth);
