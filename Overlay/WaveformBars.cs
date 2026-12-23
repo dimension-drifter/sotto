@@ -48,10 +48,11 @@ internal sealed class WaveformBars
     public void SetLevel(float level, bool live)
     {
         double energy = live ? Math.Clamp(level / 0.08, 0, 1) : 0.12;
+        double breath = live ? 0 : 0.06 * Math.Sin(Environment.TickCount / 420.0);
         for (int i = 0; i < 5; i++)
         {
-            double target = 0.16 + energy * _weights[i] * 0.84;
-            _engine.SetTarget(_channels[i], target);
+            double target = 0.16 + energy * _weights[i] * 0.84 + breath * _weights[i];
+            _engine.SetTarget(_channels[i], Math.Clamp(target, 0.12, 1));
         }
     }
 }

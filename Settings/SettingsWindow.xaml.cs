@@ -36,6 +36,8 @@ public partial class SettingsWindow : Window
     private string? _capturingShortcut;
     private string _scriptFilter = "";
     private string _cueSignature = "";
+    private Sotto.Helpers.SpringAnimator? _railSpring;
+    private string _openPopover = "";
 
     public SettingsWindow(
         PrompterEngine engine,
@@ -66,13 +68,13 @@ public partial class SettingsWindow : Window
         ]);
         ThemeSegment.SetItems(
         [
-            new SegmentedItem { Label = "Warm Paper", Value = "light" },
-            new SegmentedItem { Label = "Deep Ink", Value = "dark" }
+            new SegmentedItem { Label = "Warm Pearl", Value = "light" },
+            new SegmentedItem { Label = "Smoked Carbon", Value = "dark" }
         ]);
         ThemeSegmentMore.SetItems(
         [
-            new SegmentedItem { Label = "Warm Paper", Value = "light" },
-            new SegmentedItem { Label = "Deep Ink", Value = "dark" }
+            new SegmentedItem { Label = "Warm Pearl", Value = "light" },
+            new SegmentedItem { Label = "Smoked Carbon", Value = "dark" }
         ]);
         PosSegment.SetItems(
         [
@@ -223,8 +225,8 @@ public partial class SettingsWindow : Window
 
     private void ApplyResponsiveLayout()
     {
-        if (SidebarBorder.Visibility == Visibility.Visible)
-            SidebarColumn.Width = new GridLength(220);
+        if (SidebarBorder.Visibility == Visibility.Visible && SidebarColumn.Width.Value > 0)
+            SidebarColumn.Width = new GridLength(230);
         ScriptEditorCol.Width = new GridLength(1, GridUnitType.Star);
         ScriptListCol.Width = new GridLength(0);
     }
@@ -468,9 +470,10 @@ public partial class SettingsWindow : Window
         BehaviorPage.Visibility = Visibility.Visible;
         VoicePage.Visibility = Visibility.Visible;
         ShortcutsPage.Visibility = Visibility.Visible;
-        StylePopover.Visibility = tab == "appearance" ? Visibility.Visible : Visibility.Collapsed;
-        PositionPopover.Visibility = tab == "layout" ? Visibility.Visible : Visibility.Collapsed;
-        VoicePopover.Visibility = tab is "voice" or "behavior" or "shortcuts" ? Visibility.Visible : Visibility.Collapsed;
+        ShowPopover(StylePopover, StylePopoverScale, StylePopoverShift, tab == "appearance", animate);
+        ShowPopover(PositionPopover, PositionPopoverScale, PositionPopoverShift, tab == "layout", animate);
+        ShowPopover(VoicePopover, VoicePopoverScale, VoicePopoverShift, tab is "voice" or "behavior" or "shortcuts", animate);
+        PaintDockButtons(tab);
         RefreshTiles();
         ClampPopovers();
         if (tab is "voice" or "behavior" or "shortcuts")
@@ -978,8 +981,11 @@ public partial class SettingsWindow : Window
         SetBrush("Studio.Input", _palette.Input);
         SetBrush("Studio.Hover", _palette.SurfaceHover);
         SetBrush("Semantic.Danger", _palette.Danger);
-        SetBrush("ScrollThumbIdleBrush", light ? Color.FromArgb(61, 26, 25, 23) : Color.FromArgb(61, 246, 245, 240));
-        SetBrush("ScrollThumbHoverBrush", light ? Color.FromArgb(122, 26, 25, 23) : Color.FromArgb(122, 246, 245, 240));
+        SetBrush("ScrollThumbIdleBrush", light ? Color.FromArgb(61, 23, 23, 25) : Color.FromArgb(61, 243, 242, 238));
+        SetBrush("ScrollThumbHoverBrush", light ? Color.FromArgb(122, 23, 23, 25) : Color.FromArgb(122, 243, 242, 238));
+        SetBrush("Studio.AccentHover", _palette.AccentEnd);
+        SetBrush("Studio.FocusRing", Color.FromArgb(64, _palette.Accent.R, _palette.Accent.G, _palette.Accent.B));
+        SetBrush("Studio.SwatchRing", light ? Color.FromArgb(38, 23, 23, 25) : Color.FromArgb(38, 243, 242, 238));
         Background = new SolidColorBrush(_palette.Window);
         Foreground = new SolidColorBrush(_palette.Text);
         ScriptEditor.Foreground = new SolidColorBrush(_palette.Text);
@@ -1061,18 +1067,95 @@ public partial class SettingsWindow : Window
     private void OnRailToggle(object sender, RoutedEventArgs e)
     {
         bool open = SidebarColumn.Width.Value > 0;
-        SidebarColumn.Width = new GridLength(open ? 0 : 220);
-        SidebarBorder.Visibility = open ? Visibility.Collapsed : Visibility.Visible;
+        AnimateRail(!open);
+    }
+
+    private void AnimateRail(bool open)
+    {
+        _railSpring ??= new Sotto.Helpers.SpringAnimator(v =>
+        {
+            SidebarColumn.Width = new GridLength(Math.Max(0, v));
+            SidebarBorder.Visibility = v < 1 ? Visibility.Collapsed : Visibility.Visible;
+            ClampPopovers();
+        }, 420, 34);
+        if (open)
+            SidebarBorder.Visibility = Visibility.Visible;
+        _railSpring.AnimateTo(open ? 230 : 0);
     }
 
     private void OnStylePopover(object sender, RoutedEventArgs e) =>
-        SelectTab(StylePopover.Visibility == Visibility.Visible ? "script" : "appearance", animate: false);
+        SelectTab(StylePopover.Visibility == Visibility.Visible ? "script" : "appearance");
 
     private void OnPositionPopover(object sender, RoutedEventArgs e) =>
-        SelectTab(PositionPopover.Visibility == Visibility.Visible ? "script" : "layout", animate: false);
+        SelectTab(PositionPopover.Visibility == Visibility.Visible ? "script" : "layout");
 
     private void OnVoicePopover(object sender, RoutedEventArgs e) =>
-        SelectTab(VoicePopover.Visibility == Visibility.Visible ? "script" : "voice", animate: false);
+        SelectTab(VoicePopover.Visibility == Visibility.Visible ? "script" : "voice");
+
+    private void OnClosePopover(object sender, RoutedEventArgs e) => SelectTab("script");
+
+    private void ShowPopover(Border popover, ScaleTransform scale, TranslateTransform shift, bool open, bool animate)
+    {
+        if (open)
+        {
+            popover.Visibility = Visibility.Visible;
+            if (!animate || !SystemParameters.ClientAreaAnimation)
+            {
+                popover.Opacity = 1;
+                scale.ScaleX = 1;
+                scale.ScaleY = 1;
+                shift.Y = 0;
+                return;
+            }
+            popover.Opacity = 0;
+            scale.ScaleX = 0.96;
+            scale.ScaleY = 0.96;
+            shift.Y = 10;
+            var spring = new Sotto.Helpers.SpringAnimator(v =>
+            {
+                popover.Opacity = v;
+                scale.ScaleX = 0.96 + 0.04 * v;
+                scale.ScaleY = 0.96 + 0.04 * v;
+                shift.Y = 10 * (1 - v);
+            }, 440, 32);
+            spring.Snap(0);
+            spring.AnimateTo(1);
+            return;
+        }
+
+        if (popover.Visibility != Visibility.Visible)
+            return;
+        if (!animate || !SystemParameters.ClientAreaAnimation)
+        {
+            popover.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var close = new Sotto.Helpers.SpringAnimator(v =>
+        {
+            popover.Opacity = 1 - v;
+            scale.ScaleX = 1 - 0.04 * v;
+            scale.ScaleY = 1 - 0.04 * v;
+            shift.Y = 10 * v;
+            if (v >= 0.99)
+                popover.Visibility = Visibility.Collapsed;
+        }, 440, 32);
+        close.Snap(0);
+        close.AnimateTo(1);
+    }
+
+    private void PaintDockButtons(string tab)
+    {
+        PaintDockButton(StyleDockButton, tab == "appearance");
+        PaintDockButton(PositionDockButton, tab == "layout");
+        PaintDockButton(VoiceDockButton, tab is "voice" or "behavior" or "shortcuts");
+        _openPopover = tab;
+    }
+
+    private void PaintDockButton(Button button, bool active)
+    {
+        button.Background = active ? new SolidColorBrush(_palette.AccentSoft) : Brushes.Transparent;
+        button.Foreground = new SolidColorBrush(active ? _palette.Accent : _palette.Text);
+    }
 
     private void AnimateOpen()
     {
@@ -1312,7 +1395,7 @@ public partial class SettingsWindow : Window
                 Height = 5,
                 Margin = new Thickness(0, 0, 7, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Fill = new SolidColorBrush(active ? _palette.Accent : Colors.Transparent)
+                Fill = new SolidColorBrush(active ? _palette.Accent : _palette.Hairline)
             };
             var copy = new TextBlock
             {
@@ -1696,11 +1779,17 @@ public partial class SettingsWindow : Window
             LayoutOverlayPreviewText.Foreground = new SolidColorBrush(ScriptLayout.ResolveTextColor(settings));
         }
 
-        var fadeColor = Color.FromRgb(13, 13, 12);
+        var fadeColor = Color.FromRgb(12, 12, 14);
         AppearancePreviewTopFade.Visibility = settings.EnableTopFade ? Visibility.Visible : Visibility.Collapsed;
         AppearancePreviewBottomFade.Visibility = settings.EnableBottomFade ? Visibility.Visible : Visibility.Collapsed;
         AppearancePreviewTopFade.Fill = new LinearGradientBrush(fadeColor, Color.FromArgb(0, fadeColor.R, fadeColor.G, fadeColor.B), 90);
         AppearancePreviewBottomFade.Fill = new LinearGradientBrush(Color.FromArgb(0, fadeColor.R, fadeColor.G, fadeColor.B), fadeColor, 90);
+        var previewMask = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+        previewMask.GradientStops.Add(new GradientStop(Color.FromArgb(40, 255, 255, 255), 0));
+        previewMask.GradientStops.Add(new GradientStop(Colors.White, 0.22));
+        previewMask.GradientStops.Add(new GradientStop(Colors.White, 0.72));
+        previewMask.GradientStops.Add(new GradientStop(Color.FromArgb(40, 255, 255, 255), 1));
+        AppearancePreview.OpacityMask = previewMask;
 
         double hostW = Math.Max(80, LayoutPreviewHost.ActualWidth);
         double hostH = Math.Max(60, LayoutPreviewHost.ActualHeight);

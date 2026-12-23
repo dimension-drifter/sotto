@@ -37,6 +37,11 @@ internal sealed class Spring
         double accel = (-Stiffness * (Value - Target) - Damping * Velocity) / Mass;
         Velocity += accel * dt;
         Value += Velocity * dt;
+        if (double.IsNaN(Value) || double.IsInfinity(Value) || double.IsNaN(Velocity) || double.IsInfinity(Velocity))
+        {
+            Snap(Target);
+            return true;
+        }
 
         if (Math.Abs(Velocity) < 0.01 && Math.Abs(Value - Target) < 0.01)
         {

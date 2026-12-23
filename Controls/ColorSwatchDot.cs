@@ -60,8 +60,13 @@ public sealed class ColorSwatchDot : Button
     private void Paint()
     {
         _dot.Fill = Swatch;
-        _ring.Stroke = IsSelected
-            ? (TryFindResource("Accent.Tally") as Brush ?? Brushes.OrangeRed)
-            : Brushes.Transparent;
+        bool white = Swatch is SolidColorBrush solid && solid.Color.R > 250 && solid.Color.G > 250 && solid.Color.B > 250;
+        if (IsSelected)
+            _ring.Stroke = TryFindResource("Accent.Tally") as Brush ?? Brushes.OrangeRed;
+        else if (white)
+            _ring.Stroke = TryFindResource("Studio.SwatchRing") as Brush ?? new SolidColorBrush(Color.FromArgb(38, 23, 23, 25));
+        else
+            _ring.Stroke = Brushes.Transparent;
+        _ring.StrokeThickness = white || IsSelected ? 1 : 1.5;
     }
 }

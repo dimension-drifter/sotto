@@ -32,6 +32,11 @@ internal sealed class SpringChannel
         double accel = (-Stiffness * (Value - Target) - Damping * Velocity) / Mass;
         Velocity += accel * dt;
         Value += Velocity * dt;
+        if (double.IsNaN(Value) || double.IsInfinity(Value) || double.IsNaN(Velocity) || double.IsInfinity(Velocity))
+        {
+            Snap(Target);
+            return;
+        }
         if (Settled)
         {
             Value = Target;
@@ -43,7 +48,11 @@ internal sealed class SpringChannel
 internal sealed class SpringEngine
 {
     public const double HudStiffness = 340;
-    public const double HudDamping = 26;
+    public const double HudDamping = 27;
+    public const double RailStiffness = 420;
+    public const double RailDamping = 34;
+    public const double PopoverStiffness = 440;
+    public const double PopoverDamping = 32;
     public const double UiStiffness = 480;
     public const double UiDamping = 35;
     public const double Mass = 1;
