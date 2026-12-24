@@ -276,12 +276,12 @@
                                 </Button>
                                 <TextBlock Text="Style" FontFamily="{StaticResource Font.Display}" FontSize="20" VerticalAlignment="Center" />
                             </DockPanel>
-                            <ScrollViewer x:Name="AppearancePage" Style="{StaticResource SottoScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" CanContentScroll="False" Padding="0,0,10,0">
-                                <StackPanel Margin="0,0,4,20">
+                            <ScrollViewer x:Name="AppearancePage" Style="{StaticResource SottoPopoverScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" CanContentScroll="False" Padding="0,0,12,0">
+                                <StackPanel Margin="0,0,4,56">
                                     <TextBlock Text="PREVIEW" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,4" />
-                                    <Border x:Name="AppearancePreviewHost" MinHeight="84" Background="{DynamicResource Hud.Surface}" CornerRadius="12" Margin="0,0,0,6" Padding="18,10,16,10" ClipToBounds="True" BorderBrush="#24FFFFFF" BorderThickness="1" SizeChanged="OnPreviewHostSizeChanged">
+                                    <Border x:Name="AppearancePreviewHost" MinHeight="96" Background="{DynamicResource Hud.Surface}" CornerRadius="12" Margin="0,0,0,6" Padding="18,12,20,12" ClipToBounds="True" BorderBrush="#24FFFFFF" BorderThickness="1" SizeChanged="OnPreviewHostSizeChanged">
                                         <Grid>
-                                            <TextBlock x:Name="AppearancePreview" TextWrapping="Wrap" TextTrimming="None" Foreground="{DynamicResource Hud.TextActive}" />
+                                            <TextBlock x:Name="AppearancePreview" TextWrapping="Wrap" TextTrimming="None" HorizontalAlignment="Stretch" Foreground="{DynamicResource Hud.TextActive}" />
                                             <Path Width="6" Height="8" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="-12,0,0,0" Fill="{DynamicResource Hud.TextActive}" Opacity="0.55" Data="M0,0 L6,4 L0,8 Z" />
                                             <Rectangle x:Name="AppearancePreviewTopFade" VerticalAlignment="Top" Height="12" Margin="-18,-10,-16,0" IsHitTestVisible="False" />
                                             <Rectangle x:Name="AppearancePreviewBottomFade" VerticalAlignment="Bottom" Height="12" Margin="-18,0,-16,-10" IsHitTestVisible="False" />
@@ -339,7 +339,7 @@
                             </DockPanel>
                         </Border>
 
-                        <Border x:Name="PositionPopover" Width="360" Height="448" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,64" Background="{DynamicResource Studio.Elevated}" BorderBrush="{DynamicResource Studio.HairlineStrong}" BorderThickness="1" CornerRadius="16" Padding="18" Visibility="Collapsed" ClipToBounds="False" RenderTransformOrigin="0.5,1">
+                        <Border x:Name="PositionPopover" Width="360" Height="448" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,64" Background="{DynamicResource Studio.Elevated}" BorderBrush="{DynamicResource Studio.HairlineStrong}" BorderThickness="1" CornerRadius="16" Padding="18" Visibility="Collapsed" ClipToBounds="True" RenderTransformOrigin="0.5,1">
                             <Border.RenderTransform>
                                 <TransformGroup>
                                     <ScaleTransform x:Name="PositionPopoverScale" ScaleX="1" ScaleY="1" />
@@ -353,8 +353,8 @@
                                 </Button>
                                 <TextBlock Text="Position" FontFamily="{StaticResource Font.Display}" FontSize="20" VerticalAlignment="Center" />
                             </DockPanel>
-                            <ScrollViewer x:Name="LayoutPage" Style="{StaticResource SottoScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" CanContentScroll="False" Padding="0,0,10,0">
-                                <StackPanel Margin="0,0,4,20">
+                            <ScrollViewer x:Name="LayoutPage" Style="{StaticResource SottoPopoverScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" CanContentScroll="False" Padding="0,0,12,0">
+                                <StackPanel Margin="0,0,4,56">
                                     <TextBlock Text="MONITOR" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,6" />
                                     <Grid x:Name="LayoutPreviewHost" Height="100" Margin="0,0,0,12">
                                         <Border x:Name="LayoutDisplayFrame" BorderBrush="{DynamicResource Studio.HairlineStrong}" BorderThickness="1" CornerRadius="6" Background="{DynamicResource Studio.SubtleFill}" />
@@ -398,8 +398,35 @@
                                 </Button>
                                 <TextBlock Text="Voice &amp; More" FontFamily="{StaticResource Font.Display}" FontSize="20" VerticalAlignment="Center" />
                             </DockPanel>
-                            <ScrollViewer x:Name="VoicePageScroll" Style="{StaticResource SottoScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" CanContentScroll="False" Padding="0,0,10,0">
-                                <StackPanel Margin="0,0,4,24">
+                            <ScrollViewer x:Name="VoicePageScroll" Style="{StaticResource SottoPopoverScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly" CanContentScroll="False" Padding="0,0,12,0">
+                                <StackPanel Margin="0,0,4,56">
+                                    <TextBlock Text="PLAYBACK" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,6" />
+                                    <StackPanel x:Name="BehaviorPage">
+                                        <DockPanel Margin="0,0,0,8">
+                                            <controls:ToggleSwitch x:Name="CountdownCheck" DockPanel.Dock="Right" Checked="OnCountdownToggle" Unchecked="OnCountdownToggle" />
+                                            <TextBlock Text="Countdown before play" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <StackPanel x:Name="CountdownPanel" Margin="0,0,0,10">
+                                            <DockPanel Margin="0,0,0,4"><TextBlock x:Name="CountdownValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Seconds" /></DockPanel>
+                                            <Slider x:Name="CountdownSlider" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnCountdownSeconds" />
+                                        </StackPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <controls:ToggleSwitch x:Name="PauseCueCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
+                                            <TextBlock Text="Honor [pause] cues" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <controls:ToggleSwitch x:Name="HoverPauseCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
+                                            <TextBlock Text="Pause on hover" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <controls:ToggleSwitch x:Name="HoverControlsCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
+                                            <TextBlock Text="Show controls on hover" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                        <DockPanel Margin="0,0,0,16">
+                                            <controls:ToggleSwitch x:Name="ProgressCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
+                                            <TextBlock Text="Show progress bar" VerticalAlignment="Center" />
+                                        </DockPanel>
+                                    </StackPanel>
                                     <TextBlock Text="MICROPHONE" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,6" />
                                     <StackPanel x:Name="VoicePage">
                                         <DockPanel Margin="0,0,0,6">
@@ -433,33 +460,6 @@
                                                 </Button>
                                             </StackPanel>
                                         </Border>
-                                    </StackPanel>
-                                    <TextBlock Text="PLAYBACK" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,6" />
-                                    <StackPanel x:Name="BehaviorPage">
-                                        <DockPanel Margin="0,0,0,8">
-                                            <controls:ToggleSwitch x:Name="CountdownCheck" DockPanel.Dock="Right" Checked="OnCountdownToggle" Unchecked="OnCountdownToggle" />
-                                            <TextBlock Text="Countdown before play" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                        <StackPanel x:Name="CountdownPanel" Margin="0,0,0,10">
-                                            <DockPanel Margin="0,0,0,4"><TextBlock x:Name="CountdownValue" DockPanel.Dock="Right" FontFamily="{StaticResource Font.Mono}" Typography.NumeralAlignment="Tabular" FontSize="11.5" /><TextBlock Text="Seconds" /></DockPanel>
-                                            <Slider x:Name="CountdownSlider" Minimum="1" Maximum="10" TickFrequency="1" IsSnapToTickEnabled="True" ValueChanged="OnCountdownSeconds" />
-                                        </StackPanel>
-                                        <DockPanel Margin="0,0,0,8">
-                                            <controls:ToggleSwitch x:Name="PauseCueCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
-                                            <TextBlock Text="Honor [pause] cues" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                        <DockPanel Margin="0,0,0,8">
-                                            <controls:ToggleSwitch x:Name="HoverPauseCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
-                                            <TextBlock Text="Pause on hover" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                        <DockPanel Margin="0,0,0,8">
-                                            <controls:ToggleSwitch x:Name="HoverControlsCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
-                                            <TextBlock Text="Show controls on hover" VerticalAlignment="Center" />
-                                        </DockPanel>
-                                        <DockPanel Margin="0,0,0,16">
-                                            <controls:ToggleSwitch x:Name="ProgressCheck" DockPanel.Dock="Right" Checked="OnBehaviorToggle" Unchecked="OnBehaviorToggle" />
-                                            <TextBlock Text="Show progress bar" VerticalAlignment="Center" />
-                                        </DockPanel>
                                     </StackPanel>
                                     <TextBlock Text="PRIVACY" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource Studio.InkMuted}" Margin="0,0,0,6" />
                                     <DockPanel Margin="0,0,0,8">

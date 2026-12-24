@@ -452,6 +452,12 @@ public partial class SettingsWindow : Window
         ShowPopover(StylePopover, StylePopoverScale, StylePopoverShift, tab == "appearance", animate);
         ShowPopover(PositionPopover, PositionPopoverScale, PositionPopoverShift, tab == "layout", animate);
         ShowPopover(VoicePopover, VoicePopoverScale, VoicePopoverShift, tab is "voice" or "behavior" or "shortcuts", animate);
+        if (tab == "appearance")
+            AppearancePage.ScrollToHome();
+        else if (tab == "layout")
+            LayoutPage.ScrollToHome();
+        else if (tab is "voice" or "behavior" or "shortcuts")
+            VoicePageScroll.ScrollToHome();
         PaintDockButtons(tab);
         RefreshTiles();
         ClampPopovers();
@@ -498,19 +504,9 @@ public partial class SettingsWindow : Window
             popover.Width = canvas;
         if (popover.Visibility != Visibility.Visible)
             return;
-        double inner = Math.Max(80, popover.Width - popover.Padding.Left - popover.Padding.Right - popover.BorderThickness.Left - popover.BorderThickness.Right);
-        if (scroll.Content is FrameworkElement content)
-        {
-            content.Measure(new Size(inner, double.PositiveInfinity));
-            double desired = content.DesiredSize.Height + popover.Padding.Top + popover.Padding.Bottom + popover.BorderThickness.Top + popover.BorderThickness.Bottom + 44;
-            double next = desired < 200 ? room : Math.Min(room, Math.Ceiling(desired));
-            if (desired > room)
-                next = room;
-            if (Math.Abs(popover.Height - next) > 0.5)
-                popover.Height = next;
-        }
-        else
+        if (Math.Abs(popover.Height - room) > 0.5)
             popover.Height = room;
+        scroll.InvalidateMeasure();
     }
 
     private void OnTabClick(object sender, RoutedEventArgs e)
@@ -1330,6 +1326,20 @@ public partial class SettingsWindow : Window
         if (sender is not Border host || host.ActualWidth < 1 || host.ActualHeight < 1)
             return;
         host.Clip = new RectangleGeometry(new Rect(0, 0, host.ActualWidth, host.ActualHeight), 12, 12);
+        ConstrainPreviewWidth();
+    }
+
+    private void ConstrainPreviewWidth()
+    {
+        if (AppearancePreview == null || AppearancePreviewHost == null || AppearancePreviewHost.ActualWidth < 1)
+            return;
+        double width = AppearancePreviewHost.ActualWidth
+            - AppearancePreviewHost.Padding.Left
+            - AppearancePreviewHost.Padding.Right
+            - AppearancePreviewHost.BorderThickness.Left
+            - AppearancePreviewHost.BorderThickness.Right;
+        AppearancePreview.MaxWidth = Math.Max(80, width);
+        AppearancePreview.Width = AppearancePreview.MaxWidth;
     }
 
     private void OnSpeedDown(object sender, RoutedEventArgs e)
@@ -1966,7 +1976,10 @@ public partial class SettingsWindow : Window
             .Where(l => l.Length > 0 && !l.StartsWith('#'))
             .Take(3)
             .ToArray();
+        AppearancePreview.TextWrapping = TextWrapping.Wrap;
+        AppearancePreview.TextTrimming = TextTrimming.None;
         AppearancePreview.Text = previewLines.Length == 0 ? "Preview" : previewLines[0];
+        ConstrainPreviewWidth();
         if (LayoutOverlayPreviewText != null)
         {
             LayoutOverlayPreviewText.Text = "Welcome";
