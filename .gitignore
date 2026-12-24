@@ -6,3 +6,5 @@ publish-single/
 *.user
 *.suo
 verify-*.png
+.interface-design/
+
