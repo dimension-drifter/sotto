@@ -97,6 +97,7 @@
                         <ScrollBar x:Name="PART_VerticalScrollBar"
                                    HorizontalAlignment="Right"
                                    VerticalAlignment="Stretch"
+                                   Margin="0,28,1,4"
                                    Style="{StaticResource SottoScrollBar}"
                                    Opacity="0"
                                    Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
@@ -767,31 +768,38 @@
         </Setter>
     </Style>
 
-    <Style TargetType="ToolTip">
-        <Setter Property="Background" Value="{DynamicResource Surface.Card}" />
-        <Setter Property="Foreground" Value="{DynamicResource Text.Primary}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource Border.Hairline}" />
+    <Style x:Key="SottoToolTip" TargetType="ToolTip">
+        <Setter Property="Background" Value="{DynamicResource Studio.Elevated}" />
+        <Setter Property="Foreground" Value="{DynamicResource Studio.Ink}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Studio.HairlineStrong}" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="Padding" Value="10,7" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
         <Setter Property="FontSize" Value="12" />
         <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="MaxWidth" Value="240" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="6"
-                            Padding="{TemplateBinding Padding}">
-                        <Grid>
-                            <Border Height="1" VerticalAlignment="Top" Margin="6,-5,6,0" Background="{DynamicResource Border.SpecularTop}" IsHitTestVisible="False" />
+                    <Grid>
+                        <Border Margin="0,3,0,0"
+                                Background="#14000000"
+                                CornerRadius="10"
+                                IsHitTestVisible="False" />
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="{TemplateBinding Padding}"
+                                MaxWidth="240">
                             <ContentPresenter />
-                        </Grid>
-                    </Border>
+                        </Border>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
+    <Style TargetType="ToolTip" BasedOn="{StaticResource SottoToolTip}" />
 
     <Style TargetType="ContextMenu">
         <Setter Property="Background" Value="{DynamicResource Surface.Card}" />

@@ -60,6 +60,7 @@ public sealed class AppSettings
     public double? FloatLeft { get; set; }
     public double? FloatTop { get; set; }
     public string TextColor { get; set; } = "theme";
+    public bool CountdownEnabled { get; set; } = true;
     public int CountdownSeconds { get; set; } = 3;
     public string MicrophoneId { get; set; } = "";
     public bool ShowSpeakingGlow { get; set; } = true;
@@ -114,8 +115,8 @@ public sealed class AppSettings
             ActiveScriptId = Scripts[0].Id;
 
         Shortcuts ??= new ShortcutMap();
-        if (CountdownSeconds < 0)
-            CountdownSeconds = 0;
+        if (CountdownSeconds < 1)
+            CountdownSeconds = CountdownEnabled ? 3 : 1;
         if (CountdownSeconds > 10)
             CountdownSeconds = 10;
         if (PlacementMode is not "docked" and not "floating")

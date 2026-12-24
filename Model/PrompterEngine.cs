@@ -33,8 +33,10 @@ public sealed class PrompterEngine
         ClipboardNotice = "";
         Changed?.Invoke();
     }
-    public bool IsVisible { get; private set; } = true;
+    public bool IsOverlayVisible { get; private set; } = true;
+    public bool IsVisible => IsOverlayVisible;
     public bool AnimateNextVisibility { get; private set; } = true;
+    public bool IsListening => Settings.VoiceActivation && _voiceSession && !IsCountingDown;
     public bool LastActionFromKeyboard { get; private set; }
     public double Offset { get; private set; }
     public double ContentHeight { get; set; }
@@ -57,6 +59,8 @@ public sealed class PrompterEngine
     private int _nextPause;
     private List<PauseCue> _pauses = new();
     private double _clipboardUntil;
+    private bool _voiceSession;
+    private bool _beatReady;
 
     public event Action? Changed;
     public event Action? LayoutChanged;
@@ -76,19 +80,24 @@ public sealed class PrompterEngine
 
     public void Play(bool fromKeyboard = false)
     {
-        if (Settings.VoiceActivation || Settings.BeatMode)
-            return;
         LastActionFromKeyboard = fromKeyboard;
-        if (Settings.CountdownSeconds > 0 && Offset < ContentHeight)
+        EnsureOverlayVisible();
+        if (Settings.BeatMode && !Settings.VoiceActivation)
         {
-            Phase = PlaybackPhase.Countdown;
-            CountdownLeft = Settings.CountdownSeconds;
-            _lastTick = null;
+            if (WantsCountdown())
+                BeginCountdown();
+            Changed?.Invoke();
+            return;
         }
-        else
+
+        if (WantsCountdown() && (Settings.VoiceActivation || Offset < ContentHeight))
         {
-            StartRunning();
+            BeginCountdown();
+            Changed?.Invoke();
+            return;
         }
+
+        FinishCountdown();
         Changed?.Invoke();
     }
 
@@ -99,15 +108,33 @@ public sealed class PrompterEngine
         CountdownLeft = 0;
         HoldLeft = 0;
         _holdSpeed = 1;
+        _voiceSession = false;
+        _beatReady = false;
         Changed?.Invoke();
+    }
+
+    public void CancelCountdown(bool fromKeyboard = false)
+    {
+        if (Phase != PlaybackPhase.Countdown)
+            return;
+        Pause(fromKeyboard);
     }
 
     public void TogglePlay(bool fromKeyboard = false)
     {
-        if (Settings.VoiceActivation)
-            return;
-        if (Settings.BeatMode)
+        EnsureOverlayVisible();
+        if (Phase == PlaybackPhase.Countdown)
         {
+            CancelCountdown(fromKeyboard);
+            return;
+        }
+        if (Settings.BeatMode && !Settings.VoiceActivation)
+        {
+            if (!_beatReady)
+            {
+                Play(fromKeyboard);
+                return;
+            }
             AdvanceBeat(1);
             return;
         }
@@ -116,7 +143,7 @@ public sealed class PrompterEngine
             EndHold();
             return;
         }
-        if (Phase is PlaybackPhase.Running or PlaybackPhase.Countdown or PlaybackPhase.Holding)
+        if (Phase == PlaybackPhase.Running || _voiceSession)
             Pause(fromKeyboard);
         else
             Play(fromKeyboard);
@@ -133,19 +160,39 @@ public sealed class PrompterEngine
         _nextPause = 0;
         _holdSpeed = 1;
         _voiceSpeedFactor = 0;
+        _voiceSession = false;
+        _beatReady = false;
         IsVoiceSpeaking = false;
         Changed?.Invoke();
     }
 
-    public void SetVisible(bool visible, bool animate = true)
+    public void SetOverlayVisible(bool visible, bool animate = true)
     {
         AnimateNextVisibility = animate;
         LastActionFromKeyboard = !animate;
-        IsVisible = visible;
+        if (!visible)
+        {
+            Phase = PlaybackPhase.Paused;
+            CountdownLeft = 0;
+            HoldLeft = 0;
+            _holdSpeed = 1;
+            _voiceSession = false;
+            _beatReady = false;
+        }
+        IsOverlayVisible = visible;
         Changed?.Invoke();
     }
 
-    public void ToggleVisible(bool animate = true) => SetVisible(!IsVisible, animate);
+    public void SetVisible(bool visible, bool animate = true) => SetOverlayVisible(visible, animate);
+
+    public void ToggleVisible(bool animate = true) => SetOverlayVisible(!IsOverlayVisible, animate);
+
+    public void EnsureOverlayVisible()
+    {
+        if (IsOverlayVisible)
+            return;
+        SetOverlayVisible(true, animate: true);
+    }
 
     public void SetScript(string text)
     {
@@ -197,8 +244,8 @@ public sealed class PrompterEngine
         _voiceSpeedFactor = 0;
         ClipboardNotice = "Loaded from clipboard";
         _clipboardUntil = _clock.Elapsed.TotalSeconds + 1.5;
-        if (!IsVisible)
-            SetVisible(true, animate: true);
+        if (!IsOverlayVisible)
+            SetOverlayVisible(true, animate: true);
         NotifyLayout();
     }
 
@@ -273,7 +320,7 @@ public sealed class PrompterEngine
         if (dt <= 0)
             return;
 
-        if (FrozenByHover())
+        if (FrozenByHover() && Phase != PlaybackPhase.Countdown)
         {
             Changed?.Invoke();
             return;
@@ -291,7 +338,7 @@ public sealed class PrompterEngine
             if (CountdownLeft <= 0)
             {
                 CountdownLeft = 0;
-                StartRunning();
+                FinishCountdown();
             }
             Changed?.Invoke();
             return;
@@ -312,6 +359,11 @@ public sealed class PrompterEngine
 
         if (Settings.VoiceActivation)
         {
+            if (!_voiceSession)
+            {
+                Changed?.Invoke();
+                return;
+            }
             double target = IsVoiceSpeaking ? 1.0 : 0.0;
             double tau = target > _voiceSpeedFactor ? VoiceRampUpTau : VoiceRampDownTau;
             double alpha = 1.0 - Math.Exp(-dt / tau);
@@ -512,6 +564,13 @@ public sealed class PrompterEngine
             return;
         }
 
+        if (!_voiceSession || IsCountingDown || !IsOverlayVisible)
+        {
+            IsVoiceSpeaking = false;
+            Changed?.Invoke();
+            return;
+        }
+
         double now = _clock.Elapsed.TotalSeconds;
         double threshold = Math.Max(0.0005, Settings.AudioThreshold);
         double sustainThreshold = threshold * 0.7;
@@ -560,6 +619,7 @@ public sealed class PrompterEngine
             AudioLevel = 0;
             IsVoiceSpeaking = false;
             _voiceSpeedFactor = 0;
+            _voiceSession = false;
             _lastSpeechTime = double.NegativeInfinity;
             ShowSilenceHint = false;
             _quietSince = null;
@@ -584,6 +644,41 @@ public sealed class PrompterEngine
         Phase = PlaybackPhase.Paused;
         ShowSilenceHint = Settings.VoiceActivation;
         Changed?.Invoke();
+    }
+
+    private bool WantsCountdown() =>
+        Settings.CountdownEnabled && Settings.CountdownSeconds > 0;
+
+    private void BeginCountdown()
+    {
+        Phase = PlaybackPhase.Countdown;
+        CountdownLeft = Settings.CountdownSeconds;
+        _voiceSession = false;
+        _lastTick = null;
+    }
+
+    private void FinishCountdown()
+    {
+        CountdownLeft = 0;
+        HoldLeft = 0;
+        _holdSpeed = 1;
+        _lastTick = null;
+        if (Settings.VoiceActivation)
+        {
+            _voiceSession = true;
+            Phase = PlaybackPhase.Paused;
+            return;
+        }
+
+        _voiceSession = false;
+        if (Settings.BeatMode)
+        {
+            _beatReady = true;
+            Phase = PlaybackPhase.Paused;
+            return;
+        }
+
+        StartRunning();
     }
 
     private void StartRunning()

@@ -144,14 +144,18 @@
                 </Border.RenderTransform>
             </Border>
 
-            <Border x:Name="CountdownPill" Width="58" Height="58" CornerRadius="29" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#F00C0C0E" BorderBrush="#1FFFFFFF" BorderThickness="1" Visibility="Collapsed" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
-                <Border.RenderTransform>
-                    <ScaleTransform x:Name="CountdownScale" ScaleX="1" ScaleY="1" />
-                </Border.RenderTransform>
-                <Border x:Name="CountdownRing" BorderBrush="#D9485B" BorderThickness="1.5" CornerRadius="26" Margin="3">
-                    <TextBlock x:Name="CountdownLabel" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="27" FontWeight="SemiBold" FontFamily="{StaticResource Font.Display}" Typography.NumeralAlignment="Tabular" Foreground="#F7F6F2" />
+            <StackPanel x:Name="CountdownHost" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" IsHitTestVisible="False">
+                <TextBlock x:Name="CountdownLabel" HorizontalAlignment="Center" FontSize="56" FontFamily="{StaticResource Font.Display}" Typography.NumeralAlignment="Tabular" Foreground="#F7F6F2" RenderTransformOrigin="0.5,0.5" TextOptions.TextRenderingMode="Grayscale">
+                    <TextBlock.RenderTransform>
+                        <ScaleTransform x:Name="CountdownScale" ScaleX="1" ScaleY="1" />
+                    </TextBlock.RenderTransform>
+                </TextBlock>
+                <Border x:Name="CountdownTick" Width="28" Height="2" CornerRadius="1" Margin="0,8,0,0" Background="#8C2736" HorizontalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="CountdownTickScale" ScaleX="1" ScaleY="1" />
+                    </Border.RenderTransform>
                 </Border>
-            </Border>
+            </StackPanel>
 
             <Border x:Name="SilenceHint" HorizontalAlignment="Center" VerticalAlignment="Bottom" Visibility="Collapsed" IsHitTestVisible="False" Height="0" Opacity="0">
                 <StackPanel>
@@ -204,30 +208,35 @@
                     </TransformGroup>
                 </Border.RenderTransform>
                 <StackPanel Orientation="Horizontal">
-                    <Button x:Name="PrevButton" Style="{StaticResource HoverIconButton}" Click="OnPrevClick" ToolTip="Previous beat" Visibility="Collapsed">
-                        <Path Stroke="#F7F6F2" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="12" Height="12" Stretch="Uniform" Data="M8,2 L3,6 L8,10" />
+                    <Button x:Name="PrevButton" Style="{StaticResource HoverIconButton}" Click="OnPrevClick" Visibility="Collapsed">
+                        <TextBlock Text="‹" FontSize="16" Foreground="#F7F6F2" VerticalAlignment="Center" />
                     </Button>
-                    <Button x:Name="NextButton" Style="{StaticResource HoverIconButton}" Click="OnNextClick" Margin="3,0,0,0" ToolTip="Next beat" Visibility="Collapsed">
-                        <Path Stroke="#F7F6F2" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="12" Height="12" Stretch="Uniform" Data="M4,2 L9,6 L4,10" />
+                    <TextBlock x:Name="BeatHoverCounter" Text="1 / 1" FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="#F7F6F2" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" MinWidth="36" TextAlignment="Center" Margin="2,0" Visibility="Collapsed" />
+                    <Button x:Name="NextButton" Style="{StaticResource HoverIconButton}" Click="OnNextClick" Visibility="Collapsed">
+                        <TextBlock Text="›" FontSize="16" Foreground="#F7F6F2" VerticalAlignment="Center" />
                     </Button>
-                    <Button x:Name="PlayButton" Style="{StaticResource HoverIconButton}" Click="OnPlayClick" ToolTip="Play or pause">
+                    <Button x:Name="PlayButton" Style="{StaticResource HoverIconButton}" Click="OnPlayClick">
                         <Path x:Name="PlayGlyph" Fill="#F7F6F2" Stretch="Uniform" Width="13" Height="13" RenderTransformOrigin="0.5,0.5" Data="M4.6,2.6 L4.6,12.4 L12.4,7.5 Z">
                             <Path.RenderTransform>
                                 <ScaleTransform x:Name="PlayGlyphScale" ScaleX="1" ScaleY="1" />
                             </Path.RenderTransform>
                         </Path>
                     </Button>
-                    <Button x:Name="ResetButton" Style="{StaticResource HoverIconButton}" Click="OnResetClick" Margin="3,0,0,0" ToolTip="Reset">
+                    <Button x:Name="ResetButton" Style="{StaticResource HoverIconButton}" Click="OnResetClick" Margin="3,0,0,0">
                         <Path Stroke="#F7F6F2" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Fill="Transparent" Width="13" Height="13" Stretch="Uniform" Data="M3.2,6.2 A4.6,4.6 0 1 1 4.1,10.6 M3.2,2.8 L3.2,6.4 L6.8,6.4" />
                     </Button>
-                    <Button x:Name="SpeedDownButton" Style="{StaticResource HoverIconButton}" Click="OnSpeedDownClick" Margin="3,0,0,0" ToolTip="Slow down">
+                    <Button x:Name="SpeedDownButton" Style="{StaticResource HoverIconButton}" Click="OnSpeedDownClick" Margin="3,0,0,0">
                         <Path Stroke="#F7F6F2" StrokeThickness="1.5" StrokeStartLineCap="Round" Width="10" Height="10" Stretch="Uniform" Data="M1,5 L9,5" />
                     </Button>
-                    <TextBlock x:Name="SpeedLabel" Text="12" FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="#F7F6F2" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" MinWidth="22" TextAlignment="Center" Margin="1,0" />
-                    <Button x:Name="SpeedUpButton" Style="{StaticResource HoverIconButton}" Click="OnSpeedUpClick" ToolTip="Speed up">
+                    <TextBlock x:Name="SpeedLabel" Text="12 pt/s" FontFamily="{StaticResource Font.Mono}" FontSize="11" Foreground="#F7F6F2" Typography.NumeralAlignment="Tabular" VerticalAlignment="Center" MinWidth="48" TextAlignment="Center" Margin="1,0" RenderTransformOrigin="0.5,0.5">
+                        <TextBlock.RenderTransform>
+                            <ScaleTransform x:Name="SpeedPulse" ScaleX="1" ScaleY="1" />
+                        </TextBlock.RenderTransform>
+                    </TextBlock>
+                    <Button x:Name="SpeedUpButton" Style="{StaticResource HoverIconButton}" Click="OnSpeedUpClick">
                         <Path Stroke="#F7F6F2" StrokeThickness="1.5" StrokeStartLineCap="Round" Width="10" Height="10" Stretch="Uniform" Data="M1,5 L9,5 M5,1 L5,9" />
                     </Button>
-                    <Button x:Name="SettingsButton" Style="{StaticResource HoverIconButton}" Click="OnSettingsClick" Margin="3,0,0,0" ToolTip="Settings">
+                    <Button x:Name="SettingsButton" Style="{StaticResource HoverIconButton}" Click="OnSettingsClick" Margin="3,0,0,0">
                         <Path Stroke="#F7F6F2" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent" Width="13" Height="13" Stretch="Uniform" Data="M6.5,1.6 L7.3,3.3 L9.2,2.8 L9.6,4.6 L11.5,5.1 L10.6,6.7 L11.5,8.3 L9.6,8.8 L9.2,10.6 L7.3,10.1 L6.5,11.8 L5.7,10.1 L3.8,10.6 L3.4,8.8 L1.5,8.3 L2.4,6.7 L1.5,5.1 L3.4,4.6 L3.8,2.8 L5.7,3.3 Z M6.5,5.1 A1.6,1.6 0 1 0 6.51,5.1 Z" />
                     </Button>
                 </StackPanel>
@@ -236,14 +245,30 @@
 
         <Border x:Name="InnerHairline" Grid.Row="0" Grid.RowSpan="4" BorderThickness="1" BorderBrush="#1FFFFFFF" IsHitTestVisible="False" />
 
-        <Border x:Name="ArmedPill" HorizontalAlignment="Center" VerticalAlignment="Top" Width="160" Height="28" Margin="0,0,0,0" CornerRadius="14" Background="#EB0C0C0E" BorderBrush="#1FFFFFFF" BorderThickness="1" Visibility="Collapsed" IsHitTestVisible="False" SnapsToDevicePixels="True">
-            <Border BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="13" Margin="1">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Ellipse Width="6" Height="6" Fill="#D9485B" Margin="0,0,8,0" VerticalAlignment="Center" />
-                    <TextBlock Text="Sotto" FontFamily="{StaticResource Font.Display}" FontSize="13" Foreground="#F7F6F2" VerticalAlignment="Center" />
-                    <Path Width="8" Height="8" Margin="9,0,0,0" VerticalAlignment="Center" Fill="#F7F6F2" Data="M1.6,0.8 L1.6,7.2 L7.4,4 Z" />
+        <Border x:Name="ArmedPill" HorizontalAlignment="Center" VerticalAlignment="Top" Height="28" Margin="0,0,0,0" CornerRadius="14" Background="#EC0C0C0E" BorderBrush="#24FFFFFF" BorderThickness="1" Visibility="Collapsed" SnapsToDevicePixels="True" Cursor="Hand" MouseLeftButtonDown="OnPillBodyClick" MouseEnter="OnPillEnter" MouseLeave="OnPillLeave">
+            <Grid>
+                <StackPanel x:Name="PillRest" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,0" RenderTransformOrigin="0.5,0.5">
+                    <StackPanel.RenderTransform>
+                        <ScaleTransform x:Name="PillRestScale" ScaleX="1" ScaleY="1" />
+                    </StackPanel.RenderTransform>
+                    <Ellipse x:Name="PillDot" Width="6" Height="6" Fill="#8C2736" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="Sotto" FontFamily="{StaticResource Font.Display}" FontSize="13" Foreground="#F7F6F2" VerticalAlignment="Center" TextOptions.TextRenderingMode="Grayscale" />
                 </StackPanel>
-            </Border>
+                <StackPanel x:Name="PillActions" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+                    <StackPanel.RenderTransform>
+                        <ScaleTransform x:Name="PillActionsScale" ScaleX="0.94" ScaleY="0.94" />
+                    </StackPanel.RenderTransform>
+                    <Button x:Name="PillPlayButton" Style="{StaticResource HoverIconButton}" Click="OnPillPlayClick" Width="24" Height="24">
+                        <Path Fill="#F7F6F2" Width="10" Height="10" Stretch="Uniform" Data="M1.6,0.8 L1.6,7.2 L7.4,4 Z" />
+                    </Button>
+                    <Button x:Name="PillStudioButton" Style="{StaticResource HoverIconButton}" Click="OnPillStudioClick" Width="24" Height="24" Margin="2,0,0,0">
+                        <Path Stroke="#F7F6F2" StrokeThickness="1.4" Fill="Transparent" Width="11" Height="11" Stretch="Uniform" Data="M1.5,2.5 L9.5,2.5 L9.5,8.5 L1.5,8.5 Z M3.2,4.2 L7.8,4.2" />
+                    </Button>
+                    <Button x:Name="PillHideButton" Style="{StaticResource HoverIconButton}" Click="OnPillHideClick" Width="24" Height="24" Margin="2,0,0,0">
+                        <Path Stroke="#F7F6F2" StrokeThickness="1.4" Fill="Transparent" Width="12" Height="10" Stretch="Uniform" Data="M1,5 C2.5,2.2 4.3,1.4 6,1.4 C7.7,1.4 9.5,2.2 11,5 C9.5,7.8 7.7,8.6 6,8.6 C4.3,8.6 2.5,7.8 1,5 Z M2.2,1.6 L9.8,8.4" />
+                    </Button>
+                </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </Window>

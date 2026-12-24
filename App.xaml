@@ -8,29 +8,7 @@
                 <ResourceDictionary Source="Theme/SottoTokens.xaml" />
                 <ResourceDictionary Source="Theme/SottoControls.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <Style TargetType="ToolTip">
-                <Setter Property="Background" Value="{DynamicResource Studio.Elevated}" />
-                <Setter Property="Foreground" Value="{DynamicResource Studio.Ink}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource Studio.Hairline}" />
-                <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Padding" Value="8,5" />
-                <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
-                <Setter Property="FontSize" Value="12" />
-                <Setter Property="HasDropShadow" Value="False" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="ToolTip">
-                            <Border Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="8"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter />
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
+            <Style TargetType="ToolTip" BasedOn="{StaticResource SottoToolTip}" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

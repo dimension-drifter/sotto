@@ -13,6 +13,7 @@ using Microsoft.Win32;
 using Sotto.Controls;
 using Sotto.Model;
 using Sotto.Native;
+using Sotto.Helpers;
 using Sotto.Overlay;
 using Sotto.Services;
 
@@ -102,6 +103,7 @@ public partial class SettingsWindow : Window
             PullFromEngine();
             SelectTab("script", animate: false);
             ApplyResponsiveLayout();
+            ApplyStudioTips();
             _loading = false;
             Shell.Opacity = 1;
             AnimateOpen();
@@ -268,14 +270,15 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown || _engine.IsListening;
         PlayLabel.Text = busy ? "Pause" : "Play";
         PlayFooterGlyph.Data = Geometry.Parse(busy
             ? "M2,1.5 L4,1.5 L4,8.5 L2,8.5 Z M6,1.5 L8,1.5 L8,8.5 L6,8.5 Z"
             : "M2.2,1.2 L2.2,8.8 L8.6,5 Z");
         PlayLiveDot.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        PlayButton.IsEnabled = !_engine.Settings.VoiceActivation;
+        PlayButton.IsEnabled = true;
         RefreshShowHideChrome();
+        ApplyStudioTips();
         RefreshSpeedChrome();
         UpdateMeter();
         RefreshWordCount();
@@ -315,7 +318,7 @@ public partial class SettingsWindow : Window
         ProgressCheck.IsChecked = s.ShowProgressBar;
         CaptureCheck.IsChecked = s.HideFromScreenRecording;
         FloatCheck.IsChecked = s.Floating;
-        CountdownCheck.IsChecked = s.CountdownSeconds > 0;
+        CountdownCheck.IsChecked = s.CountdownEnabled;
         CountdownSlider.Value = Math.Max(1, s.CountdownSeconds);
         VoiceCheck.IsChecked = s.VoiceActivation;
         GlowCheck.IsChecked = s.ShowSpeakingGlow;
@@ -334,13 +337,13 @@ public partial class SettingsWindow : Window
         RefreshTiles();
         RefreshVisibility();
         RefreshPreviews();
-        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown || _engine.IsListening;
         PlayLabel.Text = busy ? "Pause" : "Play";
         PlayFooterGlyph.Data = Geometry.Parse(busy
             ? "M2,1.5 L4,1.5 L4,8.5 L2,8.5 Z M6,1.5 L8,1.5 L8,8.5 L6,8.5 Z"
             : "M2.2,1.2 L2.2,8.8 L8.6,5 Z");
         PlayLiveDot.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
-        PlayButton.IsEnabled = !s.VoiceActivation;
+        PlayButton.IsEnabled = true;
         RefreshShowHideChrome();
         _loading = false;
     }
@@ -379,7 +382,7 @@ public partial class SettingsWindow : Window
         BottomFadePanel.Visibility = BottomFadeCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         VoiceDetails.Visibility = Visibility.Visible;
         ShortcutDetails.Visibility = Visibility.Visible;
-        CountdownPanel.Visibility = CountdownCheck.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        CountdownPanel.Visibility = Visibility.Visible;
         PosSegment.Visibility = FloatCheck.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
         DockRow.Visibility = Visibility.Collapsed;
     }
@@ -499,7 +502,7 @@ public partial class SettingsWindow : Window
         if (scroll.Content is FrameworkElement content)
         {
             content.Measure(new Size(inner, double.PositiveInfinity));
-            double desired = content.DesiredSize.Height + popover.Padding.Top + popover.Padding.Bottom + popover.BorderThickness.Top + popover.BorderThickness.Bottom;
+            double desired = content.DesiredSize.Height + popover.Padding.Top + popover.Padding.Bottom + popover.BorderThickness.Top + popover.BorderThickness.Bottom + 44;
             double next = desired < 200 ? room : Math.Min(room, Math.Ceiling(desired));
             if (desired > room)
                 next = room;
@@ -1048,6 +1051,11 @@ public partial class SettingsWindow : Window
         if (e.Key == Key.Escape)
         {
             e.Handled = true;
+            if (_engine.IsCountingDown)
+            {
+                _engine.CancelCountdown(fromKeyboard: true);
+                return;
+            }
             Close();
             return;
         }
@@ -1073,6 +1081,7 @@ public partial class SettingsWindow : Window
         if (e.Key == Key.Space)
         {
             e.Handled = true;
+            _engine.EnsureOverlayVisible();
             _engine.TogglePlay(fromKeyboard: true);
         }
         else if (e.Key == Key.R)
@@ -1083,7 +1092,7 @@ public partial class SettingsWindow : Window
         else if (e.Key == Key.H)
         {
             e.Handled = true;
-            _engine.ToggleVisible(animate: true);
+            _engine.SetOverlayVisible(!_engine.IsOverlayVisible, animate: true);
         }
     }
 
@@ -1260,13 +1269,60 @@ public partial class SettingsWindow : Window
         FooterSpeedLabel.Text = $"{(int)_engine.Settings.Speed} pt/s";
     }
 
+    private void ApplyStudioTips()
+    {
+        bool visible = _engine.IsOverlayVisible;
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown || _engine.IsListening;
+        SottoTips.Attach(PlayButton, busy ? "Pause" : "Play", busy ? "Pause playback or cancel the countdown." : "Show the overlay and start the countdown.", "Space");
+        SottoTips.Attach(ResetButton, "Reset", "Stop playback and return the script to the beginning.", "R");
+        SottoTips.Attach(ShowHideButton, visible ? "Hide" : "Show", visible ? "Hide the overlay, including the idle pill." : "Restore the overlay on top.", "H");
+        SottoTips.Attach(SpeedDownButton, "Slow down", "Scroll speed. Click − / + or use the scroll wheel.");
+        SottoTips.Attach(SpeedUpButton, "Speed up", "Scroll speed. Click − / + or use the scroll wheel.");
+        SottoTips.Attach(FooterSpeedLabel, "Scroll speed", "Current scroll speed in points per second.");
+        SottoTips.Attach(StyleDockButton, "Style", "Typeface, theme, Beat mode, and edge fades.");
+        SottoTips.Attach(PositionDockButton, "Position", "Dock or float the overlay, size, and monitor.");
+        SottoTips.Attach(VoiceDockButton, "Voice & More", "Microphone, countdown, privacy, and shortcuts.");
+        SottoTips.Attach(RailToggle, "Scripts", "Show or hide the script library.");
+        SottoTips.Attach(NewScriptButton, "New script", "Create a blank script in the library.");
+        SottoTips.Attach(CompactNewScriptButton, "New script", "Create a blank script in the library.");
+        SottoTips.Attach(ClipboardScriptButton, "Paste as quick script", "Load the clipboard into Quick Scratchpad.", "Ctrl+Shift+V");
+        SottoTips.Attach(DeleteScriptButton, "Script actions", "Rename, import, export, or delete this script.");
+        SottoTips.Attach(DurationButton, "Target time", "Set a target duration and auto-fit the scroll speed.");
+        SottoTips.Attach(StyleCloseButton, "Close", "Close the Style popover.");
+        SottoTips.Attach(PositionCloseButton, "Close", "Close the Position popover.");
+        SottoTips.Attach(VoiceCloseButton, "Close", "Close Voice & More.");
+        SottoTips.Attach(MinButton, "Minimize", "Minimize the studio.");
+        SottoTips.Attach(MaxButton, "Maximize", "Maximize or restore the studio.");
+        SottoTips.Attach(CloseButton, "Close", "Close the studio. The overlay stays available from the tray.");
+        SottoTips.Attach(AutoFitButton, "Auto-fit speed", "Set scroll speed so the script finishes in the target time.");
+        SottoTips.Attach(ColorTheme, "Theme", "Use the current theme text color.");
+        SottoTips.Attach(ColorWhite, "White", "Use white script text.");
+        SottoTips.Attach(ColorBlack, "Black", "Use black script text.");
+        SottoTips.Attach(ColorGreen, "Green", "Use green script text.");
+        SottoTips.Attach(ColorCyan, "Cyan", "Use cyan script text.");
+        SottoTips.Attach(ColorYellow, "Yellow", "Use yellow script text.");
+        SottoTips.Attach(ColorMagenta, "Magenta", "Use magenta script text.");
+        SottoTips.Attach(ShortcutPlayBtn, "Play or pause", "Press a new shortcut chord.");
+        SottoTips.Attach(ShortcutHideBtn, "Show or hide", "Press a new shortcut chord.");
+        SottoTips.Attach(ShortcutSlowerBtn, "Slow down", "Press a new shortcut chord.");
+        SottoTips.Attach(ShortcutFasterBtn, "Speed up", "Press a new shortcut chord.");
+        SottoTips.Attach(ShortcutUpBtn, "Scroll up", "Press a new shortcut chord.");
+        SottoTips.Attach(ShortcutDownBtn, "Scroll down", "Press a new shortcut chord.");
+        SottoTips.Attach(ShortcutNextBtn, "Next section", "Press a new shortcut chord.");
+        SottoTips.Attach(ShortcutPreviousBtn, "Previous section", "Press a new shortcut chord.");
+        SottoTips.Attach(ShortcutQuickBtn, "Paste as quick script", "Press a new shortcut chord.");
+    }
+
     private void RefreshShowHideChrome()
     {
-        bool visible = _engine.IsVisible;
+        bool visible = _engine.IsOverlayVisible;
         ShowHideLabel.Text = visible ? "Hide" : "Show";
         ShowHideGlyph.Data = Geometry.Parse(visible
             ? "M1,5 C2.5,2.2 4.3,1.4 6,1.4 C7.7,1.4 9.5,2.2 11,5 C9.5,7.8 7.7,8.6 6,8.6 C4.3,8.6 2.5,7.8 1,5 Z M6,3.6 A1.4,1.4 0 1 0 6.01,3.6 Z"
             : "M1,5 C2.5,2.2 4.3,1.4 6,1.4 C7.7,1.4 9.5,2.2 11,5 C9.5,7.8 7.7,8.6 6,8.6 C4.3,8.6 2.5,7.8 1,5 Z M2.2,1.6 L9.8,8.4");
+        ShowHideButton.Background = visible ? Brushes.Transparent : new SolidColorBrush(_palette.AccentSoft);
+        ShowHideLabel.Foreground = new SolidColorBrush(visible ? _palette.Text : _palette.Accent);
+        ShowHideGlyph.Stroke = new SolidColorBrush(visible ? _palette.Text : _palette.Accent);
     }
 
     private void OnPreviewHostSizeChanged(object sender, SizeChangedEventArgs e)
@@ -1313,7 +1369,7 @@ public partial class SettingsWindow : Window
         VoiceCheck.IsChecked = _engine.Settings.VoiceActivation;
         _loading = false;
         RefreshVisibility();
-        PlayButton.IsEnabled = !_engine.Settings.VoiceActivation;
+        PlayButton.IsEnabled = true;
         _onChanged();
     }
 
@@ -1352,7 +1408,11 @@ public partial class SettingsWindow : Window
         RefreshLabels();
     }
 
-    private void OnPlay(object sender, RoutedEventArgs e) => _engine.TogglePlay(fromKeyboard: false);
+    private void OnPlay(object sender, RoutedEventArgs e)
+    {
+        _engine.EnsureOverlayVisible();
+        _engine.TogglePlay(fromKeyboard: false);
+    }
 
     private void OnReset(object sender, RoutedEventArgs e)
     {
@@ -1360,7 +1420,7 @@ public partial class SettingsWindow : Window
             _engine.Reset();
     }
 
-    private void OnShowHide(object sender, RoutedEventArgs e) => _engine.ToggleVisible(animate: true);
+    private void OnShowHide(object sender, RoutedEventArgs e) => _engine.SetOverlayVisible(!_engine.IsOverlayVisible, animate: true);
 
     private void OnDone(object sender, RoutedEventArgs e)
     {
@@ -1404,7 +1464,7 @@ public partial class SettingsWindow : Window
         int cues = ScriptSections.Parse(_engine.Settings.Script).Count;
         WordCountLabel.Text = words + " words · " + cues + (cues == 1 ? " cue" : " cues");
         DurationLabel.Text = ScriptSections.ReadTimeLabel(words);
-        DurationButton.ToolTip = "Target time " + DurationLabel.Text;
+        SottoTips.Attach(DurationButton, "Target time", "Set a target duration and auto-fit the scroll speed.");
         if (ScriptTitleLabel != null)
             ScriptTitleLabel.Text = _engine.Settings.UsingQuickScratchpad ? "Quick Scratchpad" : _engine.Settings.ActiveScript().Name;
     }
@@ -1457,7 +1517,7 @@ public partial class SettingsWindow : Window
                 VerticalAlignment = VerticalAlignment.Center
             };
             if (!string.IsNullOrWhiteSpace(captured.Preview))
-                button.ToolTip = captured.Preview;
+                SottoTips.Attach(button, captured.Title, captured.Preview);
             row.Children.Add(dot);
             row.Children.Add(copy);
             button.Content = row;
@@ -1811,15 +1871,16 @@ public partial class SettingsWindow : Window
     private void OnCountdownToggle(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
-        _engine.Settings.CountdownSeconds = CountdownCheck.IsChecked == true ? Math.Max(1, (int)CountdownSlider.Value) : 0;
+        _engine.Settings.CountdownEnabled = CountdownCheck.IsChecked == true;
+        if (_engine.Settings.CountdownEnabled)
+            _engine.Settings.CountdownSeconds = Math.Max(1, (int)CountdownSlider.Value);
         PersistLayout();
     }
 
     private void OnCountdownSeconds(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
         if (_loading) return;
-        if (CountdownCheck.IsChecked == true)
-            _engine.Settings.CountdownSeconds = (int)CountdownSlider.Value;
+        _engine.Settings.CountdownSeconds = (int)CountdownSlider.Value;
         PersistLayout();
     }
 

@@ -85,6 +85,12 @@ internal sealed class SettingsStore
             settings.FloatTop = loaded.FloatTop;
             settings.TextColor = loaded.TextColor ?? "theme";
             settings.CountdownSeconds = loaded.CountdownSeconds ?? 3;
+            settings.CountdownEnabled = loaded.CountdownEnabled ?? settings.CountdownSeconds > 0;
+            if (settings.CountdownSeconds <= 0)
+            {
+                settings.CountdownEnabled = false;
+                settings.CountdownSeconds = 3;
+            }
             settings.MicrophoneId = loaded.MicrophoneId ?? "";
             settings.ShowSpeakingGlow = loaded.ShowSpeakingGlow ?? true;
             settings.HonorPauseCues = loaded.HonorPauseCues ?? true;
@@ -139,6 +145,7 @@ internal sealed class SettingsStore
             FloatLeft = settings.FloatLeft,
             FloatTop = settings.FloatTop,
             TextColor = settings.TextColor,
+            CountdownEnabled = settings.CountdownEnabled,
             CountdownSeconds = settings.CountdownSeconds,
             MicrophoneId = settings.MicrophoneId,
             ShowSpeakingGlow = settings.ShowSpeakingGlow,
@@ -240,6 +247,7 @@ internal sealed class SettingsStore
         public double? FloatLeft { get; set; }
         public double? FloatTop { get; set; }
         public string? TextColor { get; set; }
+        public bool? CountdownEnabled { get; set; }
         public int? CountdownSeconds { get; set; }
         public string? MicrophoneId { get; set; }
         public bool? ShowSpeakingGlow { get; set; }

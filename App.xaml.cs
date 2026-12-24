@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using Sotto.Model;
 using Sotto.Native;
 using Sotto.Overlay;
+using Sotto.Helpers;
 using Sotto.Services;
 using Sotto.Settings;
 using Forms = System.Windows.Forms;
@@ -68,6 +69,7 @@ public partial class App : Application
         _captureWatch.Tick += (_, _) => WatchCapture();
         _captureWatch.Start();
 
+        SottoTips.Register();
         _overlay = new OverlayWindow(_engine, OpenSettings, QueueSave);
         _overlay.Show();
 
@@ -121,9 +123,9 @@ public partial class App : Application
     {
         if (_engine == null || _overlay == null)
             return;
-        if (_engine.IsVisible == _lastVisible)
+        if (_engine.IsOverlayVisible == _lastVisible)
             return;
-        _lastVisible = _engine.IsVisible;
+        _lastVisible = _engine.IsOverlayVisible;
         _overlay.ApplyVisibility(_engine.AnimateNextVisibility);
     }
 
@@ -258,6 +260,7 @@ public partial class App : Application
             switch (id)
             {
                 case HotkeyHost.PlayId:
+                    _engine.EnsureOverlayVisible();
                     _engine.TogglePlay(fromKeyboard: true);
                     break;
                 case HotkeyHost.HideId:
@@ -389,12 +392,15 @@ public partial class App : Application
         bool light = _engine.Settings.Theme == "light";
         var text = light ? System.Drawing.Color.FromArgb(28, 27, 24) : System.Drawing.Color.FromArgb(242, 241, 236);
 
-        menu.Items.Add(MenuItem(_engine.IsVisible ? "Hide Sotto" : "Show Sotto", MenuGlyph.Eye, text, (_, _) => _engine.ToggleVisible()));
+        menu.Items.Add(MenuItem(_engine.IsOverlayVisible ? "Hide overlay" : "Show overlay", MenuGlyph.Eye, text, (_, _) => _engine.ToggleVisible()));
         menu.Items.Add(new Forms.ToolStripSeparator());
-        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
-        string playLabel = _engine.Settings.VoiceActivation ? "Play, voice active" : (busy ? "Pause" : "Play");
-        var play = MenuItem(playLabel, busy ? MenuGlyph.Pause : MenuGlyph.Play, text, (_, _) => _engine.TogglePlay());
-        play.Enabled = !_engine.Settings.VoiceActivation;
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown || _engine.IsListening;
+        string playLabel = busy ? "Pause" : "Play";
+        var play = MenuItem(playLabel, busy ? MenuGlyph.Pause : MenuGlyph.Play, text, (_, _) =>
+        {
+            _engine.EnsureOverlayVisible();
+            _engine.TogglePlay();
+        });
         menu.Items.Add(play);
         menu.Items.Add(MenuItem("Reset to start", MenuGlyph.Reset, text, (_, _) => ConfirmReset()));
         menu.Items.Add(MenuItem("Speed up", MenuGlyph.Plus, text, (_, _) => _engine.IncreaseSpeed()));
@@ -420,11 +426,11 @@ public partial class App : Application
             return;
         _tray.Text = _engine.IsPlaying ? "Sotto, reading" : "Sotto";
         bool voice = _engine.Settings.VoiceActivation;
-        bool busy = _engine.IsPlaying || _engine.IsCountingDown;
-        if (_trayReady && busy == _trayPlaying && _engine.IsVisible == _trayVisible && voice == _trayVoice && _engine.Settings.Theme == _trayTheme)
+        bool busy = _engine.IsPlaying || _engine.IsCountingDown || _engine.IsListening;
+        if (_trayReady && busy == _trayPlaying && _engine.IsOverlayVisible == _trayVisible && voice == _trayVoice && _engine.Settings.Theme == _trayTheme)
             return;
         _trayPlaying = busy;
-        _trayVisible = _engine.IsVisible;
+        _trayVisible = _engine.IsOverlayVisible;
         _trayVoice = voice;
         _trayTheme = _engine.Settings.Theme;
         _trayReady = true;
