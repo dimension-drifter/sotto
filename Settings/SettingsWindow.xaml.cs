@@ -52,7 +52,7 @@ public partial class SettingsWindow : Window
         _setShortcuts = setShortcuts;
         _hotkeyStatus = hotkeyStatus;
         InitializeComponent();
-        VersionLabel.Text = "Sotto " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.0");
+        VersionLabel.Text = "Sotto " + (typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "2.1.0");
         FontSegment.SetItems(
         [
             new SegmentedItem { Label = "Sans", Value = "default", FontFamily = new FontFamily(new Uri("pack://application:,,,/"), "./Assets/Fonts/#Figtree") },
